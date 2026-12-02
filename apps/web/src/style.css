@@ -1,50 +1,169 @@
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+/* Era themes: <html data-era> is set from the shown year (src/era.ts).
+   The default (modern) is the site's original look. */
+:root {
+  --font-body: system-ui, sans-serif;
+  --font-heading: var(--font-body);
+  --font-display: var(--font-body);
+  --heading-size: 1rem;
+  --year-size: 1rem;
+  --year-weight: 700;
+  --year-spacing: normal;
+  --ink: #000;
+  --ink-soft: #444;
+  --ink-muted: #666;
+  --heading-ink: inherit;
+  --surface: rgba(255,255,255,.95);
+  --tint: #f2f6fb;
+  --tint-strong: #dbe8f7;
+  --accent: #2b6cb0;
+  --on-accent: #fff;
+  --link: #234;
+  --radius: 8px;
+  --frame: 0 solid transparent;
+  --shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+/* 1789–1913: printed atlas, engraved serif, bottle green. */
+:root[data-era="industrial"] {
+  --font-body: Georgia, 'Times New Roman', serif;
+  --font-heading: 'Playfair Display', Georgia, serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --heading-size: 1.1rem;
+  --year-size: 1.25rem;
+  --ink: #1f1d1a;
+  --ink-soft: #3d3a33;
+  --ink-muted: #6b665c;
+  --heading-ink: #1f3d2c;
+  --surface: rgba(252,249,241,.96);
+  --tint: #edf0e6;
+  --tint-strong: #d8e2cf;
+  --accent: #2f5a40;
+  --link: #1f3d2c;
+  --radius: 4px;
+  --frame: 1px solid #c9c0a8;
+  --shadow: 0 2px 6px rgba(40,30,10,.25);
+}
+/* 1500–1788: age of exploration, copperplate on laid paper, navy. */
+:root[data-era="early-modern"] {
+  /* Body stays in Georgia: IM Fell's old-style figures make date ranges hard to read. */
+  --font-body: Georgia, 'Times New Roman', serif;
+  --font-heading: 'IM Fell English', Georgia, serif;
+  --font-display: 'IM Fell English', Georgia, serif;
+  --heading-size: 1.15rem;
+  --year-size: 1.4rem;
+  --year-weight: 400;
+  --ink: #2a2118;
+  --ink-soft: #4a3d2e;
+  --ink-muted: #75664f;
+  --heading-ink: #1f3a5f;
+  --surface: rgba(247,240,224,.96);
+  --tint: #ece3cc;
+  --tint-strong: #dccfae;
+  --accent: #1f3a5f;
+  --on-accent: #f7f0e0;
+  --link: #1f3a5f;
+  --radius: 3px;
+  --frame: 1px solid #b9a27a;
+  --shadow: 0 2px 6px rgba(60,40,10,.3);
+}
+:root[data-era="early-modern"] #year-label { font-style: italic; }
+/* 476–1499: parchment, rubric red, blackletter year. */
+:root[data-era="medieval"] {
+  --font-body: Georgia, 'Times New Roman', serif;
+  --font-heading: 'IM Fell English', Georgia, serif;
+  --font-display: 'UnifrakturMaguntia', 'IM Fell English', serif;
+  --heading-size: 1.15rem;
+  --year-size: 1.6rem;
+  --year-weight: 400;
+  --ink: #2b1d0e;
+  --ink-soft: #4d3419;
+  --ink-muted: #7a6142;
+  --heading-ink: #8a1c14;
+  --surface: rgba(243,231,201,.97);
+  --tint: #ead9b0;
+  --tint-strong: #ddc690;
+  --accent: #8a1c14;
+  --on-accent: #f8eed4;
+  --link: #6e1a12;
+  --radius: 2px;
+  --frame: 2px solid #b8892b;
+  --shadow: 0 2px 8px rgba(70,40,0,.35);
+}
+/* Before 476: carved Roman capitals, marble and terracotta. */
+:root[data-era="ancient"] {
+  --font-body: Georgia, 'Times New Roman', serif;
+  --font-heading: 'Cinzel', Georgia, serif;
+  --font-display: 'Cinzel', Georgia, serif;
+  --heading-size: 1.05rem;
+  --year-size: 1.2rem;
+  --year-weight: 600;
+  --year-spacing: .06em;
+  --ink: #2e2419;
+  --ink-soft: #54412d;
+  --ink-muted: #7b6a57;
+  --heading-ink: #8e3b1e;
+  --surface: rgba(248,244,236,.96);
+  --tint: #efe5d6;
+  --tint-strong: #e3cfb4;
+  --accent: #9a4021;
+  --on-accent: #fbf6ee;
+  --link: #7a2f17;
+  --radius: 0;
+  --frame: 1px solid #c8b59a;
+  --shadow: 0 2px 6px rgba(60,30,10,.3);
+}
+html, body { margin: 0; height: 100%; font-family: var(--font-body); color: var(--ink); }
 #map { position: absolute; inset: 0; }
 #controls { position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 8px 12px;
-  background: rgba(255,255,255,.92); border-radius: 8px; display: flex; gap: 12px; align-items: center; }
+  background: var(--surface); border-radius: var(--radius); display: flex; gap: 12px; align-items: center;
+  border: var(--frame); box-shadow: var(--shadow); }
 #controls input { flex: 1; }
 #panel { position: absolute; top: 16px; left: 16px; width: min(320px, calc(100% - 32px));
-  max-height: 60%; overflow: auto; background: rgba(255,255,255,.95); border-radius: 8px;
-  padding: 12px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.25); z-index: 1; }
-#panel h2 { font-size: 1rem; margin: 0 0 4px; }
-#panel h3 { font-size: .85rem; margin: 12px 0 4px; color: #444; }
+  max-height: 60%; overflow: auto; background: var(--surface); border-radius: var(--radius);
+  padding: 12px 16px; box-shadow: var(--shadow); border: var(--frame); z-index: 1; }
+#panel h2 { font-family: var(--font-heading); font-size: var(--heading-size); margin: 0 0 4px; color: var(--heading-ink); }
+#panel h3 { font-family: var(--font-heading); font-size: .85rem; margin: 12px 0 4px; color: var(--ink-soft); }
 #panel ul { list-style: none; margin: 0; padding: 0; }
 #panel li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
 .swatch { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid #0003; }
-.muted { color: #666; font-size: .85rem; }
+.muted { color: var(--ink-muted); font-size: .85rem; }
 #mode { position: absolute; top: 16px; right: 16px; z-index: 1; display: flex;
-  background: rgba(255,255,255,.95); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-#mode button { border: 0; padding: 8px 14px; background: transparent; cursor: pointer; font: inherit; }
-#mode button[aria-pressed="true"] { background: #2b6cb0; color: #fff; }
+  background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: var(--frame); }
+#mode button { border: 0; padding: 8px 14px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
+#mode button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 #panel li[data-name] { cursor: pointer; }
 .legal-links { position: absolute; left: 16px; bottom: 6px; z-index: 1; display: flex; gap: 12px;
   font-size: 12px; }
-.legal-links a { color: #234; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.legal-links a { color: var(--link); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 #year-input { width: 5.5em; }
 .regions-toggle { white-space: nowrap; font-size: .9rem; }
 #panel li.indent { margin-left: 16px; }
-.approx { color: #666; font-size: .8rem; }
+.approx { color: var(--ink-muted); font-size: .8rem; }
 #regions-wrap { position: absolute; top: 60px; right: 16px; z-index: 1; padding: 6px 10px;
-  background: rgba(255,255,255,.95); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); border: var(--frame); }
 #coords { position: absolute; top: 104px; right: 16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px;
-  width: 230px; padding: 6px 10px; background: rgba(255,255,255,.95); border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  width: 230px; padding: 6px 10px; background: var(--surface); border-radius: var(--radius);
+  box-shadow: var(--shadow); border: var(--frame); }
 #coords input { flex: 1; min-width: 0; }
 #coords-error { flex-basis: 100%; color: #b00020; font-size: .8rem; }
 #panel .view-toggle { display: flex; margin: 4px 0 8px; }
-#panel .view-toggle button { flex: 1; padding: 4px 8px; border: 1px solid #2b6cb0; background: #fff; color: #2b6cb0; cursor: pointer; font: inherit; }
+#panel .view-toggle button { flex: 1; padding: 4px 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; font: inherit; }
 #panel .view-toggle button:first-child { border-radius: 6px 0 0 6px; }
 #panel .view-toggle button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
-#panel .view-toggle button[aria-pressed="true"] { background: #2b6cb0; color: #fff; }
+#panel .view-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .rewind-controls { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
 .rewind-controls button { padding: 4px 10px; font: inherit; cursor: pointer; }
 .rewind-controls button:disabled { cursor: default; opacity: .4; }
 #rewind-position { margin-left: auto; font-variant-numeric: tabular-nums; }
-#rewind-current { margin: 4px 0 6px; padding: 8px; background: #f2f6fb; border-radius: 6px; }
+#rewind-current { margin: 4px 0 6px; padding: 8px; background: var(--tint); border-radius: 6px; }
 #rewind-current .rewind-name { font-weight: 600; }
 .rewind-sync { display: block; font-size: .85rem; margin: 6px 0; }
 #rewind-list { margin-top: 6px; }
 #rewind-list li { cursor: pointer; padding: 2px 4px; border-radius: 4px; }
-#rewind-list li.current { background: #dbe8f7; font-weight: 600; }
+#rewind-list li.current { background: var(--tint-strong); font-weight: 600; }
 .rewind-error { color: #b00020; font-size: .85rem; }
+#year-label { font-family: var(--font-display); font-size: var(--year-size); font-weight: var(--year-weight);
+  color: var(--heading-ink); letter-spacing: var(--year-spacing); }
+#controls input[type="range"] { accent-color: var(--accent); }
+#panel, #controls, #mode, #regions-wrap, #coords {
+  transition: background-color .4s, border-color .4s, color .4s; }
