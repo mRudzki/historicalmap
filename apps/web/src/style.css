@@ -22,6 +22,10 @@
   --radius: 8px;
   --frame: 0 solid transparent;
   --shadow: 0 2px 8px rgba(0,0,0,.25);
+  /* How much of each page edge the era frame (#era-frame) covers. */
+  --fx: 0px;
+  --ft: 0px;
+  --fb: 0px;
 }
 /* 1789–1913: printed atlas, engraved serif, bottle green. */
 :root[data-era="industrial"] {
@@ -114,12 +118,13 @@
 }
 html, body { margin: 0; height: 100%; font-family: var(--font-body); color: var(--ink); }
 #map { position: absolute; inset: 0; }
-#controls { position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 8px 12px;
+#controls { position: absolute; z-index: 1; left: calc(var(--fx) + 16px); right: calc(var(--fx) + 16px); bottom: calc(var(--fb) + 28px); padding: 8px 12px;
   background: var(--surface); border-radius: var(--radius); display: flex; gap: 12px; align-items: center;
   border: var(--frame); box-shadow: var(--shadow); }
 #controls input { flex: 1; }
-#panel { position: absolute; top: 16px; left: 16px; width: min(320px, calc(100% - 32px));
-  max-height: 60%; overflow: auto; background: var(--surface); border-radius: var(--radius);
+#panel { position: absolute; top: calc(var(--ft) + 16px); left: calc(var(--fx) + 16px);
+  width: min(320px, calc(100% - 32px - 2 * var(--fx)));
+  max-height: calc(60% - var(--ft)); overflow: auto; background: var(--surface); border-radius: var(--radius);
   padding: 12px 16px; box-shadow: var(--shadow); border: var(--frame); z-index: 1; }
 #panel h2 { font-family: var(--font-heading); font-size: var(--heading-size); margin: 0 0 4px; color: var(--heading-ink); }
 #panel h3 { font-family: var(--font-heading); font-size: .85rem; margin: 12px 0 4px; color: var(--ink-soft); }
@@ -127,21 +132,21 @@ html, body { margin: 0; height: 100%; font-family: var(--font-body); color: var(
 #panel li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
 .swatch { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid #0003; }
 .muted { color: var(--ink-muted); font-size: .85rem; }
-#mode { position: absolute; top: 16px; right: 16px; z-index: 1; display: flex;
+#mode { position: absolute; top: calc(var(--ft) + 16px); right: calc(var(--fx) + 16px); z-index: 1; display: flex;
   background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: var(--frame); }
 #mode button { border: 0; padding: 8px 14px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
-#mode button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+#mode button[aria-pressed="true"] { background: var(--accent-fill, var(--accent)); color: var(--on-accent); }
 #panel li[data-name] { cursor: pointer; }
-.legal-links { position: absolute; left: 16px; bottom: 6px; z-index: 1; display: flex; gap: 12px;
+.legal-links { position: absolute; left: calc(var(--fx) + 16px); bottom: calc(var(--fb) + 6px); z-index: 1; display: flex; gap: 12px;
   font-size: 12px; }
 .legal-links a { color: var(--link); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 #year-input { width: 5.5em; }
 .regions-toggle { white-space: nowrap; font-size: .9rem; }
 #panel li.indent { margin-left: 16px; }
 .approx { color: var(--ink-muted); font-size: .8rem; }
-#regions-wrap { position: absolute; top: 60px; right: 16px; z-index: 1; padding: 6px 10px;
+#regions-wrap { position: absolute; top: calc(var(--ft) + 60px); right: calc(var(--fx) + 16px); z-index: 1; padding: 6px 10px;
   background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); border: var(--frame); }
-#coords { position: absolute; top: 104px; right: 16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px;
+#coords { position: absolute; top: calc(var(--ft) + 104px); right: calc(var(--fx) + 16px); z-index: 1; display: flex; flex-wrap: wrap; gap: 6px;
   width: 230px; padding: 6px 10px; background: var(--surface); border-radius: var(--radius);
   box-shadow: var(--shadow); border: var(--frame); }
 #coords input { flex: 1; min-width: 0; }
@@ -150,7 +155,7 @@ html, body { margin: 0; height: 100%; font-family: var(--font-body); color: var(
 #panel .view-toggle button { flex: 1; padding: 4px 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; font: inherit; }
 #panel .view-toggle button:first-child { border-radius: 6px 0 0 6px; }
 #panel .view-toggle button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
-#panel .view-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+#panel .view-toggle button[aria-pressed="true"] { background: var(--accent-fill, var(--accent)); color: var(--on-accent); }
 .rewind-controls { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
 .rewind-controls button { padding: 4px 10px; font: inherit; cursor: pointer; }
 .rewind-controls button:disabled { cursor: default; opacity: .4; }
@@ -167,3 +172,269 @@ html, body { margin: 0; height: 100%; font-family: var(--font-body); color: var(
 #controls input[type="range"] { accent-color: var(--accent); }
 #panel, #controls, #mode, #regions-wrap, #coords {
   transition: background-color .4s, border-color .4s, color .4s; }
+
+/* ---- From 1990: the web of its day ---- */
+/* 1990–1995: early web. Grey page, Times, blue underlined links, bevelled boxes. */
+:root[data-era="web-1990"] {
+  --font-body: 'Times New Roman', Times, serif;
+  --heading-size: 1.4rem;
+  --year-size: 1.3rem;
+  --ink: #000;
+  --ink-soft: #000;
+  --ink-muted: #404040;
+  --surface: #c0c0c0;
+  --tint: #d0d0d0;
+  --tint-strong: #a8a8a8;
+  --accent: #0000ee;
+  --link: #0000ee;
+  --radius: 0;
+  --frame: 2px outset #e0e0e0;
+  --shadow: none;
+}
+:root[data-era="web-1990"] #panel h2 { border-bottom: 2px groove #fff; padding-bottom: 4px; }
+:root[data-era="web-1990"] .legal-links a { color: #0000ee; text-decoration: underline; }
+:root[data-era="web-1990"] .legal-links a:visited { color: #551a8b; }
+:root[data-era="web-1990"] #mode button,
+:root[data-era="web-1990"] #panel .view-toggle button { border: 2px outset #e0e0e0; color: #000; background: #c0c0c0; }
+:root[data-era="web-1990"] #mode button[aria-pressed="true"],
+:root[data-era="web-1990"] #panel .view-toggle button[aria-pressed="true"] { border-style: inset; background: #a8a8a8; color: #000; }
+
+/* 1996–2003: Windows 98 chrome, Verdana/Tahoma, navy title bars. */
+:root[data-era="web-1996"] {
+  --font-body: Verdana, Tahoma, Geneva, sans-serif;
+  --font-heading: Tahoma, Verdana, sans-serif;
+  --font-display: 'Arial Black', Verdana, sans-serif;
+  --heading-size: .9rem;
+  --year-size: 1.1rem;
+  --ink: #000;
+  --ink-soft: #000080;
+  --ink-muted: #555;
+  --heading-ink: #fff;
+  --surface: #d4d0c8;
+  --tint: #fff;
+  --tint-strong: #0a246a;
+  --accent: #000080;
+  --accent-fill: linear-gradient(90deg, #0a246a, #a6caf0);
+  --link: #000080;
+  --radius: 0;
+  --frame: 2px outset #fff;
+  --shadow: 1px 1px 0 #404040;
+  font-size: 14px;
+}
+:root[data-era="web-1996"] #panel h2 { margin: -12px -16px 8px; padding: 3px 6px; background: linear-gradient(90deg, #0a246a, #a6caf0); }
+:root[data-era="web-1996"] #year-label { color: #000080; }
+:root[data-era="web-1996"] #rewind-list li.current { color: #fff; }
+:root[data-era="web-1996"] #mode button { color: #000; }
+:root[data-era="web-1996"] #mode button[aria-pressed="true"] { color: #fff; font-weight: 700; }
+
+/* 2004–2012: Web 2.0. Lucida/Trebuchet, glossy rounded buttons, soft gradients. */
+:root[data-era="web-2004"] {
+  --font-body: 'Lucida Grande', 'Lucida Sans Unicode', 'Trebuchet MS', sans-serif;
+  --font-heading: 'Trebuchet MS', 'Lucida Grande', sans-serif;
+  --font-display: 'Trebuchet MS', 'Lucida Grande', sans-serif;
+  --heading-size: 1.15rem;
+  --year-size: 1.5rem;
+  --ink: #333;
+  --ink-soft: #3b5998;
+  --ink-muted: #777;
+  --heading-ink: #3b5998;
+  --surface: linear-gradient(#fff, #eef3fa);
+  --tint: #e8f0fb;
+  --tint-strong: #cfe0f7;
+  --accent: #3a8ee6;
+  --accent-fill: linear-gradient(#8cc4ff, #3a8ee6 50%, #2b78cc 51%, #4d9ff0);
+  --link: #3b5998;
+  --radius: 12px;
+  --frame: 1px solid #b9cde6;
+  --shadow: 0 3px 10px rgba(30,60,120,.3);
+}
+:root[data-era="web-2004"] #year-label { text-shadow: 0 1px 0 #fff, 0 2px 3px rgba(0,0,0,.25); }
+:root[data-era="web-2004"] #mode button[aria-pressed="true"] { text-shadow: 0 -1px 0 rgba(0,0,0,.35); }
+
+/* 2013–2019: flat design. Helvetica Neue, thin headings, flat turquoise, uppercase buttons. */
+:root[data-era="web-2013"] {
+  --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --heading-size: 1.25rem;
+  --year-size: 1.6rem;
+  --year-weight: 300;
+  --ink: #2c3e50;
+  --ink-soft: #7f8c8d;
+  --ink-muted: #95a5a6;
+  --heading-ink: #2c3e50;
+  --surface: #fff;
+  --tint: #ecf0f1;
+  --tint-strong: #d1f2eb;
+  --accent: #1abc9c;
+  --link: #16a085;
+  --radius: 2px;
+  --frame: 0 solid transparent;
+  --shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+:root[data-era="web-2013"] #panel h2 { font-weight: 300; }
+:root[data-era="web-2013"] #mode button { text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; }
+
+/* ---- The whole page as an object of its era: #era-frame lies over the map (clicks pass through).
+   Paper is multiplied onto the map so borders and fills stay readable, only warmer. ---- */
+#era-frame { position: absolute; inset: 0; pointer-events: none; display: none; }
+#era-frame::before, #era-frame::after { content: ''; position: absolute; pointer-events: none; }
+.maplibregl-ctrl-bottom-right { right: var(--fx); bottom: var(--fb); }
+.maplibregl-ctrl-top-right { right: var(--fx); top: var(--ft); }
+
+/* Ancient: an unrolled papyrus scroll with wooden rollers left and right. */
+:root[data-era="ancient"] { --fx: 30px; }
+:root[data-era="ancient"] #era-frame { display: block; mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .25' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .36 0 0 0 0 .15 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(90deg, #c9a86a 0, #ecd9ae 6%, #f1e2bd 50%, #ecd9ae 94%, #c9a86a 100%);
+  box-shadow: inset 0 0 90px rgba(110,75,25,.45); }
+:root[data-era="ancient"] #era-frame::before,
+:root[data-era="ancient"] #era-frame::after { top: -6px; bottom: -6px; width: 30px; mix-blend-mode: normal;
+  background: linear-gradient(90deg, #3b2212, #8a5a2b 30%, #c99257 45%, #7a4a20 70%, #2e1a0c);
+  box-shadow: 0 0 12px rgba(0,0,0,.5); border-radius: 6px; }
+:root[data-era="ancient"] #era-frame::before { left: 0; }
+:root[data-era="ancient"] #era-frame::after { right: 0; }
+
+/* Medieval: a vellum page of a codex: binding shadow on the left, ruled red and gold border. */
+:root[data-era="medieval"] { --fx: 22px; --ft: 14px; --fb: 14px; }
+:root[data-era="medieval"] #era-frame { display: block; mix-blend-mode: multiply;
+  background: linear-gradient(90deg, rgba(90,55,15,.45), transparent 9%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 45%, #f6ebcf 55%, #dcc08a 100%);
+  box-shadow: inset 0 0 70px rgba(100,60,10,.5); }
+:root[data-era="medieval"] #era-frame::before { inset: 10px 12px; mix-blend-mode: normal;
+  border: 4px double #8a1c14; outline: 2px solid #b8892b; outline-offset: 3px; }
+
+/* Early modern: a copperplate map sheet with the black-and-white degree band of period atlases. */
+:root[data-era="early-modern"] { --fx: 22px; --ft: 22px; --fb: 22px; }
+:root[data-era="early-modern"] #era-frame { display: block; mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(ellipse at center, #f7f0dd 60%, #e2d2ad 100%);
+  box-shadow: inset 0 0 50px rgba(90,70,30,.35); }
+:root[data-era="early-modern"] #era-frame::before { inset: 8px; mix-blend-mode: normal;
+  border: 1px solid #2a2118; outline: 2px solid #2a2118; outline-offset: 3px;
+  background:
+    repeating-linear-gradient(90deg, #2a2118 0 24px, #f4ecd8 24px 48px) top / 100% 5px no-repeat,
+    repeating-linear-gradient(90deg, #2a2118 0 24px, #f4ecd8 24px 48px) bottom / 100% 5px no-repeat,
+    repeating-linear-gradient(0deg, #2a2118 0 24px, #f4ecd8 24px 48px) left / 5px 100% no-repeat,
+    repeating-linear-gradient(0deg, #2a2118 0 24px, #f4ecd8 24px 48px) right / 5px 100% no-repeat; }
+
+/* 1789–1913: a plate of a printed atlas: cream stock, fine double neatline. */
+:root[data-era="industrial"] { --fx: 16px; --ft: 16px; --fb: 16px; }
+:root[data-era="industrial"] #era-frame { display: block; mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), #faf5e8; box-shadow: inset 0 0 30px rgba(80,70,40,.25); }
+:root[data-era="industrial"] #era-frame::before { inset: 8px; mix-blend-mode: normal;
+  border: 3px double #222; }
+
+/* 1990–1995: the map as an <img border=2> on a grey page. */
+:root[data-era="web-1990"] { --fx: 10px; --ft: 10px; --fb: 10px; }
+body:has(#era-frame) { background: #c0c0c0; }
+:root[data-era="web-1990"] #era-frame { display: block; border: 10px solid #c0c0c0;
+  box-shadow: inset 2px 2px 0 #404040, inset -2px -2px 0 #fff; }
+
+/* 1996–2003: a desktop window with a navy title bar. */
+:root[data-era="web-1996"] { --fx: 4px; --ft: 26px; --fb: 4px; }
+:root[data-era="web-1996"] #era-frame { display: block; border: 4px outset #d4d0c8; border-top-width: 26px;
+  border-top-color: #d4d0c8; }
+:root[data-era="web-1996"] #era-frame::before { content: attr(data-title); top: -24px; left: -2px; right: -2px; height: 20px;
+  padding: 0 6px; background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff;
+  font: 700 12px/20px Tahoma, Verdana, sans-serif; }
+:root[data-era="web-1996"] #era-frame::after { content: '_  \25A1  \2715'; top: -22px; right: 2px; height: 16px; padding: 0 4px;
+  white-space: pre; background: #d4d0c8; border: 1px outset #fff; font: 700 10px/16px Tahoma, sans-serif; color: #000; }
+
+/* 2004–2012: rounded glossy "widget" with a soft blue page around it. */
+:root[data-era="web-2004"] { --fx: 12px; --ft: 12px; --fb: 12px; }
+:root[data-era="web-2004"] #era-frame { display: block; overflow: hidden; }
+:root[data-era="web-2004"] #era-frame::before { inset: 12px; border-radius: 22px;
+  box-shadow: 0 0 0 40px #e3ecf7, 0 0 0 41px #e3ecf7, inset 0 1px 0 rgba(255,255,255,.9), 0 4px 14px rgba(30,60,120,.35);
+  background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,0) 18%); border: 1px solid #a9c2e0; }
+
+/* 2013–2019: flat: a coloured app bar strip. */
+:root[data-era="web-2013"] { --ft: 6px; }
+:root[data-era="web-2013"] #era-frame { display: block; border-top: 6px solid #1abc9c; }
+
+/* ---- Inputs and the year bar follow the era too (the modern look keeps the native controls). ---- */
+:root {
+  --input-bg: #fff; --input-border: 1px solid #767676; --input-radius: 2px; --input-shadow: none;
+  --track: #ccc; --track-h: 6px; --track-radius: 3px; --track-shadow: none;
+  --thumb: var(--accent); --thumb-w: 16px; --thumb-h: 16px; --thumb-radius: 50%;
+  --thumb-shadow: none; --thumb-clip: none; --thumb-border: 0 solid transparent;
+}
+input, button { accent-color: var(--accent); }
+:root:not([data-era="modern"]) #year-input,
+:root:not([data-era="modern"]) #coords-input {
+  font: inherit; color: var(--ink); background: var(--input-bg); border: var(--input-border);
+  border-radius: var(--input-radius); box-shadow: var(--input-shadow); padding: 2px 6px; }
+:root:not([data-era="modern"]) #coords button,
+:root:not([data-era="modern"]) .rewind-controls button {
+  font: inherit; color: var(--on-accent); background: var(--accent-fill, var(--accent)); border: var(--thumb-border);
+  border-radius: var(--input-radius); box-shadow: var(--thumb-shadow); padding: 3px 10px; cursor: pointer; }
+:root:not([data-era="modern"]) #slider { -webkit-appearance: none; appearance: none; background: transparent; height: 26px; }
+:root:not([data-era="modern"]) #slider::-webkit-slider-runnable-track {
+  height: var(--track-h); background: var(--track); border-radius: var(--track-radius); box-shadow: var(--track-shadow); }
+:root:not([data-era="modern"]) #slider::-moz-range-track {
+  height: var(--track-h); background: var(--track); border-radius: var(--track-radius); box-shadow: var(--track-shadow); }
+:root:not([data-era="modern"]) #slider::-webkit-slider-thumb {
+  -webkit-appearance: none; box-sizing: border-box; width: var(--thumb-w); height: var(--thumb-h);
+  margin-top: calc((var(--track-h) - var(--thumb-h)) / 2); background: var(--thumb); border: var(--thumb-border);
+  border-radius: var(--thumb-radius); box-shadow: var(--thumb-shadow); clip-path: var(--thumb-clip); cursor: grab; }
+:root:not([data-era="modern"]) #slider::-moz-range-thumb {
+  box-sizing: border-box; width: var(--thumb-w); height: var(--thumb-h); background: var(--thumb); border: var(--thumb-border);
+  border-radius: var(--thumb-radius); box-shadow: var(--thumb-shadow); clip-path: var(--thumb-clip); cursor: grab; }
+
+/* Ancient: a bronze rod and a gold coin; inputs cut into marble. */
+:root[data-era="ancient"] {
+  --input-bg: #fbf8f2; --input-border: 1px solid #c8b59a; --input-radius: 0;
+  --track: linear-gradient(#6b4a23, #b48a4e 40%, #5a3b19); --track-h: 6px; --track-radius: 3px;
+  --thumb: radial-gradient(circle at 35% 35%, #fff1b0, #e0b33c 45%, #9a6f12 90%); --thumb-w: 22px; --thumb-h: 22px;
+  --thumb-border: 1px solid #7a560c; --thumb-shadow: 0 1px 3px rgba(0,0,0,.45);
+}
+/* Medieval: a stitched leather strap and a red wax seal; ink-ruled inputs. */
+:root[data-era="medieval"] {
+  --input-bg: #fbf3dc; --input-border: 1px solid #7a5a2e; --input-radius: 0; --input-shadow: inset 0 1px 2px rgba(80,50,10,.25);
+  --track: repeating-linear-gradient(90deg, transparent 0 6px, rgba(240,220,170,.8) 6px 10px) center / 100% 1px no-repeat,
+    linear-gradient(#6b3f1d, #8b5a2b 50%, #5a3216);
+  --track-h: 10px; --track-radius: 2px; --track-shadow: inset 0 1px 2px rgba(0,0,0,.5);
+  --thumb: radial-gradient(circle at 40% 35%, #d9473a, #9c1b12 55%, #6d0f09); --thumb-w: 24px; --thumb-h: 24px;
+  --thumb-radius: 46% 54% 50% 50% / 52% 48% 55% 45%; --thumb-shadow: 0 1px 3px rgba(0,0,0,.55);
+}
+/* Early modern: an engraved double line with a compass-point diamond. */
+:root[data-era="early-modern"] {
+  --input-bg: #fbf6ea; --input-border: 1px solid #2a2118; --input-radius: 0;
+  --track: linear-gradient(#2a2118 0 1px, transparent 1px 3px, #2a2118 3px 4px); --track-h: 4px; --track-radius: 0;
+  --thumb: linear-gradient(90deg, #1f3a5f 50%, #f6efdf 50%); --thumb-w: 18px; --thumb-h: 26px;
+  --thumb-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --thumb-radius: 0;
+}
+/* 1789–1913: a brass rail and knob. */
+:root[data-era="industrial"] {
+  --input-bg: #fffdf7; --input-border: 1px solid #8c8470; --input-radius: 2px;
+  --track: linear-gradient(#8a6d2f, #e3c879 45%, #a88838 55%, #6e5420); --track-h: 5px; --track-radius: 3px;
+  --thumb: radial-gradient(circle at 35% 30%, #fff4c8, #c9a646 50%, #7d621f); --thumb-w: 18px; --thumb-h: 18px;
+  --thumb-border: 1px solid #5e4814; --thumb-shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+/* 1990–1995: bevelled grey widgets. */
+:root[data-era="web-1990"] {
+  --input-bg: #fff; --input-border: 2px inset #e0e0e0; --input-radius: 0;
+  --track: #fff; --track-h: 6px; --track-radius: 0; --track-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #e0e0e0;
+  --thumb: #c0c0c0; --thumb-w: 14px; --thumb-h: 20px; --thumb-radius: 0; --thumb-border: 2px outset #e0e0e0;
+  --accent-fill: #c0c0c0; --on-accent: #000;
+}
+/* 1996–2003: the Windows 98 trackbar: a sunken groove and a pointed grey slider. */
+:root[data-era="web-1996"] {
+  --input-bg: #fff; --input-border: 2px inset #fff; --input-radius: 0;
+  --track: #d4d0c8; --track-h: 4px; --track-radius: 0; --track-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #fff;
+  --thumb: #d4d0c8; --thumb-w: 11px; --thumb-h: 21px; --thumb-radius: 0; --thumb-border: 2px outset #fff;
+  --thumb-clip: polygon(0 0, 100% 0, 100% 75%, 50% 100%, 0 75%);
+}
+:root[data-era="web-1996"] #coords button,
+:root[data-era="web-1996"] .rewind-controls button { background: #d4d0c8; color: #000; border: 2px outset #fff; }
+/* 2004–2012: a glossy pill and a shiny bead; rounded inputs with an inner shadow. */
+:root[data-era="web-2004"] {
+  --input-bg: #fff; --input-border: 1px solid #9fb6d3; --input-radius: 8px; --input-shadow: inset 0 2px 3px rgba(0,0,0,.12);
+  --track: linear-gradient(#cfe3fb, #8cbcf0 50%, #6aa6e8 51%, #a9d0fa); --track-h: 10px; --track-radius: 5px;
+  --track-shadow: inset 0 1px 2px rgba(0,40,100,.35);
+  --thumb: radial-gradient(circle at 50% 30%, #fff, #e8f1fc 40%, #9fc0e8); --thumb-w: 22px; --thumb-h: 22px;
+  --thumb-border: 1px solid #6f97c7; --thumb-shadow: 0 2px 4px rgba(20,50,100,.4);
+}
+/* 2013–2019: flat: thin grey line, flat turquoise dot, underlined inputs. */
+:root[data-era="web-2013"] {
+  --input-bg: transparent; --input-border: 0 solid transparent; --input-radius: 0; --input-shadow: inset 0 -2px 0 #1abc9c;
+  --track: #dfe6e9; --track-h: 3px; --track-radius: 0;
+  --thumb: #1abc9c; --thumb-w: 16px; --thumb-h: 16px;
+}
+:root:not([data-era="modern"]) .legal-links a { background: var(--surface); padding: 0 4px; text-shadow: none; }

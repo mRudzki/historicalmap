@@ -14,6 +14,16 @@ describe('eraFor', () => {
     [1789, 'industrial'],
     [1913, 'industrial'],
     [1914, 'modern'],
+    [1989, 'modern'],
+    [1990, 'web-1990'],
+    [1995, 'web-1990'],
+    [1996, 'web-1996'],
+    [2003, 'web-1996'],
+    [2004, 'web-2004'],
+    [2012, 'web-2004'],
+    [2013, 'web-2013'],
+    [2019, 'web-2013'],
+    [2020, 'modern'],
     [2026, 'modern'],
   ])('%i is %s', (year, id) => {
     expect(eraFor(year).id).toBe(id);
