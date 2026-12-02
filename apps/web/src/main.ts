@@ -1,8 +1,16 @@
 import * as maplibregl from 'maplibre-gl';
 import type { LayerSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import '@fontsource/cinzel/400.css';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/unifrakturmaguntia/400.css';
+import '@fontsource/im-fell-english/400.css';
+import '@fontsource/im-fell-english/400-italic.css';
+import '@fontsource/playfair-display/400.css';
+import '@fontsource/playfair-display/700.css';
 import './style.css';
 import { TILES_URL, fetchAt, fetchHistory, fetchHistoryPage, fetchRange, fetchTimeline } from './api';
+import { eraFor, type Era } from './era';
 import { clampYear, formatYear, parseCoordinates, tileUrl } from './format';
 import { PinLayer, HISTORY_SOURCE, emptyHistory, historyLayers } from './pin-mode';
 import { renderHistoryPanel, renderPanel, renderRewindPanel, type PinView } from './panel';
@@ -78,12 +86,12 @@ const lineLayers = (layer: string): LayerSpecification[] => [
   {
     id: `${layer}-line-precise`, type: 'line', source, 'source-layer': layer,
     filter: ['!=', ['get', 'border_precision'], 1],
-    paint: { 'line-color': '#444', 'line-width': 0.8 },
+    paint: { 'line-color': eraFor(year).border, 'line-width': 0.8 },
   },
   {
     id: `${layer}-line-approx`, type: 'line', source, 'source-layer': layer,
     filter: ['==', ['get', 'border_precision'], 1],
-    paint: { 'line-color': '#444', 'line-width': 0.8, 'line-dasharray': [3, 2] },
+    paint: { 'line-color': eraFor(year).border, 'line-width': 0.8, 'line-dasharray': [3, 2] },
   },
 ];
 
@@ -100,7 +108,7 @@ const map = new maplibregl.Map({
       [KNOWN_SOURCE]: { type: 'geojson', data: emptyFog as never },
     },
     layers: [
-      { id: 'ocean', type: 'background', paint: { 'background-color': '#bcd7e6' } },
+      { id: 'ocean', type: 'background', paint: { 'background-color': eraFor(year).ocean } },
       // HB (approximate) sits below OHM: its borders must not be drawn over the opaque OHM fill
       fillLayer('fallback-fill', 'fallback', 0.55),
       ...lineLayers('fallback'),
@@ -118,6 +126,23 @@ const map = new maplibregl.Map({
 
 // Test hook: lets the e2e test check that tiles are actually rendered.
 (window as unknown as { __map: maplibregl.Map }).__map = map;
+
+// The page's look follows the shown year (see era.ts); CSS reads <html data-era>.
+const BORDER_LAYERS = ['fallback-line-precise', 'fallback-line-approx', 'polities-line-precise', 'polities-line-approx'];
+let shownEra: Era | null = null;
+function applyEra(y: number): void {
+  const era = eraFor(y);
+  if (era === shownEra) return;
+  shownEra = era;
+  document.documentElement.dataset.era = era.id;
+  const paint = () => {
+    map.setPaintProperty('ocean', 'background-color', era.ocean);
+    for (const id of BORDER_LAYERS) map.setPaintProperty(id, 'line-color', era.border);
+  };
+  if (map.isStyleLoaded()) paint();
+  else map.once('style.load', () => shownEra === era && paint());
+}
+applyEra(year);
 
 let tilesTimer: ReturnType<typeof setTimeout> | undefined;
 const setTiles = (y: number) =>
@@ -167,6 +192,7 @@ function applyPinBackground(): void {
   const period = pinView === 'rewind' && syncMap ? rewind?.current : undefined;
   const wanted = period ? clampYear(String(period.properties.mapYear ?? period.properties.from), min, max, max) : max;
   for (const l of FILL_LAYERS) map.setPaintProperty(l.id, 'fill-color', period ? ['get', 'color'] : '#e2e2e2');
+  applyEra(wanted);
   if (wanted !== backgroundYear) {
     backgroundYear = wanted;
     setTilesSoon(wanted);
@@ -207,6 +233,7 @@ function setMode(next: Mode): void {
   } else {
     pin.clear();
     setTiles(tileYear(year));
+    applyEra(year);
     for (const l of FILL_LAYERS) map.setPaintProperty(l.id, 'fill-color', ['get', 'color']);
   }
   if (next === 'known') {
@@ -222,7 +249,10 @@ modeKnown.addEventListener('click', () => setMode('known'));
 function setYear(next: number): void {
   year = next;
   showYear();
-  if (mode !== 'pin') setTilesSoon(tileYear(year));
+  if (mode !== 'pin') {
+    setTilesSoon(tileYear(year));
+    applyEra(year);
+  }
   if (mode === 'known') known.show(year);
 }
 slider.addEventListener('input', () => setYear(Number(slider.value)));
