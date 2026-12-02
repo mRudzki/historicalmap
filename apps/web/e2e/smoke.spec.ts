@@ -244,6 +244,16 @@ test('typing an invalid year keeps the map working', async ({ page }) => {
   await expect(page.locator('#map canvas')).toBeVisible();
 });
 
+test('the about page is linked from the map and crawlable', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'About', exact: true }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About History of the world on a map');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://historymaps.world/about');
+  await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /historical borders/);
+  await expect(page.locator('main')).toContainText('OpenHistoricalMap');
+});
+
 test('legal pages are linked from the map and identify the operator', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
