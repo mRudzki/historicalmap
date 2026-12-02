@@ -4,7 +4,7 @@
 // known only by name and rough direction. Everything else is unknown.
 // The extents are approximate by nature: they are drawn from the sources listed with each snapshot.
 
-import type { RegionId } from './regions';
+import { REGION_IDS, type RegionId } from './regions';
 
 export interface Source {
   title: string;
@@ -192,8 +192,7 @@ export const VIEWPOINTS: Viewpoint[] = [
         [wiki('Henry Morton Stanley'), wiki('Heinrich Barth'), wiki('John Hanning Speke')]),
       s(1960, 'The whole Earth',
         "Amundsen reached the South Pole (1911); the International Geophysical Year (1957-58) set up permanent stations across Antarctica. With aerial survey the last blank areas disappeared from maps.",
-        [...EUROPE_1780.known, 'na_west', 'canada_west', 'alaska', 'australia_south', 'australia_north', 'sahara',
-          'sahel_west', 'chad', 'great_lakes', 'canada_arctic', 'tibet', 'arctic_ocean', 'antarctica'],
+        [...REGION_IDS],
         [],
         [wiki("Amundsen's South Pole expedition"), wiki('International Geophysical Year')]),
     ],
@@ -262,9 +261,15 @@ export const VIEWPOINTS: Viewpoint[] = [
         [wiki('Kunyu Wanguo Quantu'), wiki('Matteo Ricci')]),
       s(1850, 'Wei Yuan and the Opium War',
         'After the First Opium War Wei Yuan compiled the Illustrated Treatise on the Maritime Kingdoms (1843) from Western geographies: the world as known in Europe a generation earlier.',
-        [...EUROPE_1780.known],
-        [...EUROPE_1780.vague],
+        // Tibet, Mongolia and Xinjiang were part of the Qing empire itself
+        [...EUROPE_1780.known, 'tibet'],
+        EUROPE_1780.vague.filter((id) => id !== 'tibet'),
         [wiki('Illustrated Treatise on the Maritime Kingdoms'), wiki('Lin Zexu')]),
+      s(1970, 'The whole Earth',
+        "By the time China launched its first satellite (Dong Fang Hong I, 1970) the whole Earth, Antarctica included, had been mapped and was taught in Chinese schools.",
+        [...REGION_IDS],
+        [],
+        [wiki('Dong Fang Hong I'), wiki('International Geophysical Year')]),
     ],
   },
   {

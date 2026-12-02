@@ -37,7 +37,26 @@ export function computeCells(): Cells {
     regions[id] = round(earlier.length ? difference(geomOf(id), ...earlier) : geomOf(id));
   });
   const all = order.map(geomOf);
-  const rest = round(difference(WORLD, union(all[0], ...all.slice(1))));
+  // The hand-drawn outlines leave slivers and gaps between them (an inland strait, a corner of a
+  // gulf). Left alone they would stay fogged even in a fully known world, so each gap joins the
+  // neighbour it shares the most corners with, preferring a sea, then an ocean, then land.
+  const gaps = round(difference(WORLD, union(all[0], ...all.slice(1))));
+  const kindRank = { sea: 0, ocean: 1, land: 2 } as const;
+  const rest: MultiPolygon = [];
+  for (const gap of gaps) {
+    const corners = new Set(gap.flat().map(([x, y]) => `${x},${y}`));
+    let best: { id: RegionId; shared: number } | null = null;
+    for (const id of order) {
+      const shared = new Set(regions[id].flat(2).map(([x, y]) => `${x},${y}`).filter((k) => corners.has(k))).size;
+      if (shared < 2) continue;
+      const better = !best
+        || kindRank[REGIONS[id].kind] < kindRank[REGIONS[best.id].kind]
+        || (kindRank[REGIONS[id].kind] === kindRank[REGIONS[best.id].kind] && shared > best.shared);
+      if (better) best = { id, shared };
+    }
+    if (best) regions[best.id] = round(union(regions[best.id], [gap]));
+    else rest.push(gap);
+  }
   // keep the key order of REGIONS so the file diffs nicely
   const sorted = Object.fromEntries(REGION_IDS.map((id) => [id, regions[id]])) as Record<RegionId, MultiPolygon>;
   return { regions: sorted, rest };

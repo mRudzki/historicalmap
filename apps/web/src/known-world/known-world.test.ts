@@ -80,6 +80,19 @@ describe('known-world data', () => {
     }
   });
 
+  it('nothing is left fogged in a fully known world: the gaps between outlines belong to a region', () => {
+    for (const v of VIEWPOINTS.filter((view) => view.until >= 3000)) {
+      const last = v.snapshots[v.snapshots.length - 1];
+      expect(fogFor(last).features, v.id).toEqual([]);
+    }
+  });
+
+  it('modern China knows Tibet', () => {
+    const china = VIEWPOINTS.find((v) => v.id === 'china')!;
+    expect(statusOf(snapshotAt(china, 1900).snapshot, 'tibet')).toBe('known');
+    expect(statusOf(snapshotAt(china, 2026).snapshot, 'antarctica')).toBe('known');
+  });
+
   it('the generated cells match the regions (run `npm run known-world:cells -w apps/web`)', () => {
     expect(cellDataSource(computeCells())).toBe(cellDataSource(CELLS));
   }, 30_000);
