@@ -87,6 +87,16 @@ describe('known-world data', () => {
     }
   });
 
+  it('gaps between the outlines go to land on land and to a sea on water', () => {
+    const land = (p: [number, number]) => REGIONS[regionAt(p)!].kind;
+    for (const [name, p] of [
+      ['Vladivostok', [131.9, 43.1]], ['Khabarovsk', [135.1, 48.5]], ['New Orleans', [-90.07, 29.95]],
+      ['Halifax', [-63.6, 44.65]], ['Aden', [45.03, 12.8]], ['Xining', [101.8, 36.6]],
+    ] as [string, [number, number]][]) expect(land(p), name).toBe('land');
+    expect(REGIONS[regionAt([135, 40])!].kind, 'Sea of Japan').not.toBe('land');
+    expect(REGIONS[regionAt([-90, 25])!].kind, 'Gulf of Mexico').not.toBe('land');
+  });
+
   it('modern China knows Tibet', () => {
     const china = VIEWPOINTS.find((v) => v.id === 'china')!;
     expect(statusOf(snapshotAt(china, 1900).snapshot, 'tibet')).toBe('known');
