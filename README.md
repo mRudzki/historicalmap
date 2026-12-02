@@ -7,6 +7,12 @@ history of that place over time.
 Two modes: **Year** (slider; a click shows the polity in that year plus the place's history) and
 **Pin** (a click drops a pin; the default **Rewind** view steps back through the periods the place belonged to, newest first, with the contour of each period and, optionally, the map of that year; **All** outlines every polity that ever held the place at once). Rewind loads the periods page by page (`/history?limit=&offset=`): a small first page for a fast start, the next pages in the background ahead of the user. In Pin mode you can also type coordinates (`54.35, 18.65`, `54.35N 18.65E`) instead of clicking.
 
+**Known world** shows how much people in one place knew about the rest of the world in a given year: pick a
+people (Greeks and Romans, Western Europe, China, the Islamic world, India, the Norse, Joseon Korea, Mali, the
+Aztecs, the Incas, the Polynesians) or click near their home, and the map is fogged where they knew nothing and
+half-fogged where they had only heard of a land. Each moment cites its sources (geographies, travel accounts, maps,
+expeditions). The slider reaches back to 500 BC in this mode. Link straight into it with `?mode=known&view=china&year=1225`.
+
 An educational project: borders are approximate.
 
 ## Quick start
@@ -72,7 +78,9 @@ npm run e2e
 Borders come from two sources. [OpenHistoricalMap](https://www.openhistoricalmap.org/) (preferred;
 day-precise dates; data dedicated to the public domain under CC0; features tagged with a share-alike
 licence are skipped by the importer). [Historical Basemaps](https://github.com/aourednik/historical-basemaps)
-(GPL-3.0) by Andrew Ourednik fills the gaps; it is approximate and marked as such. The data is not part of
+(GPL-3.0) by Andrew Ourednik fills the gaps; it is approximate and marked as such. The known-world extents (`apps/web/src/known-world/`) are hand-drawn regions marked known / heard of / unknown
+for each viewpoint and moment, with the sources listed next to them; after changing the regions in `regions.ts`
+run `npm run known-world:cells -w apps/web` (a test fails until the generated `cell-data.ts` is up to date). The data is not part of
 this repository; `scripts/fetch-data.sh` and `scripts/fetch-ohm.sh` download it.
 
 ## Deployment

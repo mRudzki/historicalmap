@@ -48,3 +48,16 @@ html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
 #rewind-list li { cursor: pointer; padding: 2px 4px; border-radius: 4px; }
 #rewind-list li.current { background: #dbe8f7; font-weight: 600; }
 .rewind-error { color: #b00020; font-size: .85rem; }
+#known-snapshot { margin: 8px 0; padding: 8px; background: #f6f1e4; border-radius: 6px; }
+#known-snapshot p { margin: 4px 0 0; font-size: .9rem; }
+.known-snapshot-title { font-weight: 600; }
+.known-pick { display: block; margin: 6px 0 2px; font-size: .9rem; }
+.known-pick select { max-width: 100%; font: inherit; }
+.known-out-of-range { color: #8a5a00; font-size: .85rem; }
+#panel .known-legend li { font-size: .85rem; }
+#panel .known-sources li { display: list-item; font-size: .85rem; padding: 1px 0; }
+/* Phones: keep the mode buttons reachable above the (always open) known-world panel */
+@media (max-width: 600px) {
+  #panel { top: 64px; max-height: 42%; }
+  #panel .known-hint { display: none; }
+}
