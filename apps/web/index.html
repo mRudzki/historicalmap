@@ -3,16 +3,90 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>History of the world on a map</title>
-    <meta name="description" content="Click any place on a map or globe and see which state or polity it belonged to in a given year, and its whole history over time. Borders from OpenHistoricalMap and Historical Basemaps." />
+    <title>World History Map: Historical Borders by Year | HistoryMaps</title>
+    <meta name="description" content="Free interactive history map of the world. Pick any year to see the historical borders of every empire, kingdom and state, or click a place to see who ruled it through the centuries." />
     <link rel="canonical" href="https://historymaps.world/" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#2b6cb0" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HistoryMaps" />
     <meta property="og:url" content="https://historymaps.world/" />
-    <meta property="og:title" content="History of the world on a map" />
-    <meta property="og:description" content="Click any place on a map or globe and see which state or polity it belonged to in a given year, and its whole history over time." />
+    <meta property="og:title" content="World History Map: Historical Borders by Year" />
+    <meta property="og:description" content="Pick any year to see the historical borders of every empire, kingdom and state, or click a place to see who ruled it through the centuries." />
+    <meta property="og:image" content="https://historymaps.world/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A globe showing the historical borders of Europe and the Middle East in the year 1200" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://historymaps.world/#website",
+            "url": "https://historymaps.world/",
+            "name": "HistoryMaps",
+            "alternateName": ["historymaps.world", "History of the world on a map"],
+            "description": "An interactive history map of the world with historical borders for every year.",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://historymaps.world/#author" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://historymaps.world/#app",
+            "name": "World History Map",
+            "url": "https://historymaps.world/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "Requires JavaScript and WebGL",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "description": "Pick a year to see the historical borders of every state, kingdom and empire on a world map or globe, or click a place to see which polities it belonged to over time.",
+            "featureList": [
+              "Historical borders of the whole world for any year, from antiquity to today",
+              "Click a place to see which state ruled it in the chosen year and its full timeline",
+              "Pin mode to rewind the history of one spot, period by period",
+              "Sub-national regions such as provinces and duchies"
+            ],
+            "image": "https://historymaps.world/og-image.jpg",
+            "isPartOf": { "@id": "https://historymaps.world/#website" },
+            "author": { "@id": "https://historymaps.world/#author" },
+            "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+            "isBasedOn": [
+              { "@type": "Dataset", "name": "OpenHistoricalMap", "url": "https://www.openhistoricalmap.org/" },
+              { "@type": "Dataset", "name": "Historical Basemaps", "url": "https://github.com/aourednik/historical-basemaps" }
+            ]
+          },
+          {
+            "@type": "Person",
+            "@id": "https://historymaps.world/#author",
+            "name": "Michał Rudzki",
+            "url": "https://github.com/mRudzki"
+          }
+        ]
+      }
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
+    <h1 class="visually-hidden">World history map: historical borders by year</h1>
+    <noscript>
+      <main class="noscript">
+        <h1>World history map: historical borders by year</h1>
+        <p>
+          HistoryMaps is a free, interactive history map of the world. Pick any year, from antiquity to today, and
+          the map shows the historical borders of every state, kingdom and empire at that time. Click any place to see
+          which country or polity it belonged to, and the full timeline of who ruled it over the centuries.
+        </p>
+        <p>
+          The borders come from OpenHistoricalMap and Historical Basemaps. The map needs JavaScript and WebGL; read
+          more on the <a href="/about">about page</a>.
+        </p>
+      </main>
+    </noscript>
     <div id="map"></div>
     <div id="era-paper" aria-hidden="true"></div>
     <div id="era-frame" aria-hidden="true" data-title="historymaps.world"></div>

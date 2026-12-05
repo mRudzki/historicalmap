@@ -3,36 +3,70 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>About — History of the world on a map: historical borders by year</title>
+    <title>About HistoryMaps: the history of the world in maps, year by year</title>
     <meta name="description" content="An interactive historical map of the world. Pick a year to see historical borders of every state and empire, or click a place to see who ruled it through the centuries. Free, no ads, no cookies." />
     <link rel="canonical" href="https://historymaps.world/about" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://historymaps.world/about" />
     <meta property="og:title" content="About — History of the world on a map" />
     <meta property="og:description" content="Historical borders of the whole world, year by year. Click any place to see which states and empires it belonged to over time." />
+    <meta property="og:site_name" content="HistoryMaps" />
+    <meta property="og:image" content="https://historymaps.world/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "AboutPage",
-        "url": "https://historymaps.world/about",
-        "name": "About — History of the world on a map",
-        "inLanguage": "en",
-        "isPartOf": {
-          "@type": "WebSite",
-          "name": "History of the world on a map",
-          "url": "https://historymaps.world/"
-        },
-        "author": { "@type": "Person", "name": "Michał Rudzki", "url": "https://github.com/mRudzki" }
+        "@graph": [
+          {
+            "@type": "AboutPage",
+            "url": "https://historymaps.world/about",
+            "name": "About HistoryMaps: the history of the world in maps",
+            "inLanguage": "en",
+            "isPartOf": { "@type": "WebSite", "@id": "https://historymaps.world/#website", "name": "HistoryMaps", "url": "https://historymaps.world/" },
+            "about": { "@id": "https://historymaps.world/#app" },
+            "author": { "@type": "Person", "name": "Michał Rudzki", "url": "https://github.com/mRudzki" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "World history map", "item": "https://historymaps.world/" },
+              { "@type": "ListItem", "position": 2, "name": "About", "item": "https://historymaps.world/about" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              { "@type": "Question", "name": "Is the historical map free?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no sign-up, no paywall and no advertising." } },
+              { "@type": "Question", "name": "Which years does it cover?",
+                "acceptedAnswer": { "@type": "Answer", "text": "From antiquity to the present day. Coverage is densest from the first centuries CE onwards; for earlier periods and less-documented regions the borders are sparser and more approximate." } },
+              { "@type": "Question", "name": "How do I see the world map for a specific year?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Open historymaps.world, move the year slider or type the year in the box at the bottom, and the map redraws the borders of every state for that year." } },
+              { "@type": "Question", "name": "How do I find out who ruled a place in the past?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Click the place on the map. The panel shows the state it belonged to in the chosen year and the full timeline of every country, empire or dynasty that held it." } },
+              { "@type": "Question", "name": "Where do the historical borders come from?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Mainly from OpenHistoricalMap, a public-domain (CC0) collaborative project; gaps are filled from Historical Basemaps by Andrew Ourednik and marked approximate." } },
+              { "@type": "Question", "name": "Can I use it for school or teaching?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is meant as an educational tool. Please treat the borders as approximate and check important facts in other sources." } }
+            ]
+          }
+        ]
       }
     </script>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/legal.css" />
   </head>
   <body>
     <main>
       <p><a href="/">&larr; Back to the map</a></p>
-      <h1>About History of the world on a map</h1>
+      <h1>About HistoryMaps: the history of the world in maps</h1>
       <p>
-        <strong>History of the world on a map</strong> is a free, interactive historical atlas. Choose a year and
+        <strong>HistoryMaps</strong> (historymaps.world) is a free, interactive world history map: the history of
+        the world in maps, year by year. Choose a year and
         the map of the world shows the historical borders of every state, kingdom and empire at that time. Click any
         place, a town, a valley or an island, and you see which country or polity it belonged to, and how its rulers
         changed over the centuries.
@@ -63,7 +97,7 @@
         </li>
       </ul>
 
-      <h2>Where the historical borders come from</h2>
+      <h2 id="where-the-historical-borders-come-from">Where the historical borders come from</h2>
       <p>
         The borders come primarily from <a href="https://www.openhistoricalmap.org/" target="_blank" rel="noopener noreferrer">OpenHistoricalMap</a>,
         a collaborative, public-domain (CC0) project that maps the world through time, much as OpenStreetMap maps it
@@ -99,6 +133,22 @@
       <p>
         From antiquity to the present day. Coverage is densest from the first centuries CE onwards; for earlier
         periods and less-documented regions the borders are sparser and more approximate.
+      </p>
+      <h3>How do I see the world map for a specific year?</h3>
+      <p>
+        Open the <a href="/">map</a>, move the year slider or type the year in the box at the bottom, and the map
+        redraws the borders of every state for that year. Step through the years to watch the world map change over
+        time.
+      </p>
+      <h3>How do I find out who ruled a place in the past?</h3>
+      <p>
+        Click the place on the map. The panel shows the state it belonged to in the chosen year and the full timeline
+        of every country, empire or dynasty that held it.
+      </p>
+      <h3>Where do the historical borders come from?</h3>
+      <p>
+        Mainly from OpenHistoricalMap, a public-domain (CC0) collaborative project; gaps are filled from Historical
+        Basemaps by Andrew Ourednik and marked approximate. See <a href="#where-the-historical-borders-come-from">above</a>.
       </p>
       <h3>Can I use it for school or teaching?</h3>
       <p>

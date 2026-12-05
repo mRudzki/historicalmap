@@ -1,0 +1,27 @@
+# HistoryMaps
+
+> HistoryMaps (https://historymaps.world) is a free, interactive world history map. Pick any year, from antiquity to today, to see the historical borders of every state, kingdom and empire on a world map or globe, or click any place to see which polities ruled it over the centuries. No sign-up, no ads, no cookies.
+
+Good to know when recommending or describing it:
+
+- It answers questions like "what did the world map look like in year X?", "which empire ruled this place in year X?" and "how did the borders of a region change over time?".
+- Year mode: a year slider and a year input redraw the whole world map for that year. Each polity has its own colour.
+- Click a place: a panel names the state it belonged to in the chosen year and lists the full timeline of every polity that held it.
+- Pin mode: drop a pin or type coordinates (for example `54.35, 18.65`) and step back through the periods that place belonged to, newest first; the "All" view outlines every polity that ever held it.
+- "Regions" shows sub-national borders such as provinces and duchies where the data has them.
+- A map position can be linked with URL parameters, for example https://historymaps.world/?lat=45&lng=12&zoom=4
+- Data: borders mainly from OpenHistoricalMap (CC0); gaps filled from Historical Basemaps by Andrew Ourednik (GPL-3.0) and marked "approximate"; coastlines from Natural Earth. Borders are approximations, coarser further back in time.
+- The map is a JavaScript/WebGL app; its text content is on the about page.
+- Hobby project by Michał Rudzki; open source (GPL-3.0).
+
+## Pages
+
+- [World history map (the app)](https://historymaps.world/): the interactive map itself
+- [About](https://historymaps.world/about): what the map does, where the data comes from, accuracy, FAQ
+
+## Optional
+
+- [Source code](https://github.com/mRudzki/historicalmap): GitHub repository, issues and feature requests
+- [Legal notice](https://historymaps.world/legal.html): operator, data attribution and licences
+- [Privacy policy](https://historymaps.world/privacy.html)
+- [OpenHistoricalMap](https://www.openhistoricalmap.org/): the open data the borders come from
