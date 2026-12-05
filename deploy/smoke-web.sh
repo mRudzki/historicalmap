@@ -21,6 +21,11 @@ check /legal.html                             'text/html'
 check /about                                  'text/html'
 check /robots.txt                             'text/plain'
 check /sitemap.xml                            'xml'
+check /llms.txt                               'text/plain'
+check /og-image.jpg                           'image/jpeg'
 check /maplibre/maplibre-gl-worker.mjs        'javascript'
 check /maplibre/maplibre-gl-shared.mjs        'javascript'
+# www.<domain> must redirect to the bare domain (one canonical address for search engines)
+loc="$(curl -sI -H 'Host: www.example.org' "http://localhost:$port/about?x=1" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')"
+if [ "$loc" = "https://example.org/about?x=1" ]; then echo "ok   www redirect"; else echo "FAIL www redirect: got '$loc'" >&2; fail=1; fi
 exit $fail

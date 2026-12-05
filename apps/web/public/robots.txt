@@ -1,3 +1,5 @@
+# Search engines and AI assistants are welcome to read and cite the site.
+# /api/ and /tiles/ stay open on purpose: Google needs them to render the map.
 User-agent: *
 Allow: /
 

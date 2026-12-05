@@ -246,9 +246,13 @@ test('typing an invalid year keeps the map working', async ({ page }) => {
 
 test('the about page is linked from the map and crawlable', async ({ page }) => {
   await page.goto('/');
+  // the map page carries a heading and structured data for search engines
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('World history map: historical borders by year');
+  const appLd = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(appLd['@graph'].map((n: { '@type': string }) => n['@type'])).toContain('WebApplication');
   await page.getByRole('link', { name: 'About', exact: true }).click();
   await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About History of the world on a map');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About HistoryMaps: the history of the world in maps');
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://historymaps.world/about');
   await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /historical borders/);
   await expect(page.locator('main')).toContainText('OpenHistoricalMap');
