@@ -15,6 +15,7 @@ import { clampYear, formatYear, parseCoordinates, tileUrl } from './format';
 import { PinLayer, HISTORY_SOURCE, emptyHistory, historyLayers } from './pin-mode';
 import { renderHistoryPanel, renderPanel, renderRewindPanel, type PinView } from './panel';
 import { Rewind } from './rewind';
+import { KNOWN_MIN_YEAR, KNOWN_SOURCE, KNOWN_START_YEAR, KnownWorld, emptyFog, knownWorldLayers } from './known-world/layer';
 import { t } from './strings';
 
 // Production: the worker is emitted by the maplibreWorker plugin in vite.config.ts (dev needs nothing).
@@ -33,6 +34,8 @@ const yearLabel = document.getElementById('year-label') as HTMLElement;
 const controls = document.getElementById('controls') as HTMLElement;
 const modeYear = document.getElementById('mode-year') as HTMLButtonElement;
 const modePin = document.getElementById('mode-pin') as HTMLButtonElement;
+const modeKnown = document.getElementById('mode-known') as HTMLButtonElement;
+const regionsWrap = document.getElementById('regions-wrap') as HTMLElement;
 const yearInput = document.getElementById('year-input') as HTMLInputElement;
 const regionsBox = document.getElementById('regions') as HTMLInputElement;
 const coordsForm = document.getElementById('coords') as HTMLFormElement;
@@ -102,6 +105,7 @@ const map = new maplibregl.Map({
     sources: {
       [source]: { type: 'vector', tiles: [tileUrl(TILES_URL, year)], minzoom: 0, maxzoom: 8, attribution },
       [HISTORY_SOURCE]: { type: 'geojson', data: emptyHistory as never },
+      [KNOWN_SOURCE]: { type: 'geojson', data: emptyFog as never },
     },
     layers: [
       { id: 'ocean', type: 'background', paint: { 'background-color': eraFor(year).ocean } },
@@ -114,6 +118,7 @@ const map = new maplibregl.Map({
         id: 'regions-line', type: 'line', source, 'source-layer': 'regions', layout: { visibility: 'none' },
         paint: { 'line-color': '#666', 'line-width': 0.7, 'line-dasharray': [1, 2] },
       },
+      ...knownWorldLayers,
       ...historyLayers,
     ],
   },
@@ -148,7 +153,8 @@ const setTilesSoon = (y: number) => {
 };
 
 const pin = new PinLayer(map);
-type Mode = 'year' | 'pin';
+const known = new KnownWorld(map, panel, params.get('view'));
+type Mode = 'year' | 'pin' | 'known';
 let mode: Mode = 'year';
 let latestClick = 0; // ignore responses of clicks that were superseded
 
@@ -196,12 +202,24 @@ function applyPinBackground(): void {
 const setRegionsLayer = () =>
   map.setLayoutProperty('regions-line', 'visibility', regionsBox.checked && mode === 'year' ? 'visible' : 'none');
 
+// Known-world mode reaches back before the borders data starts (the fog needs no tiles).
+const tileYear = (y: number) => Math.min(max, Math.max(min, y));
+function setSliderMin(lowest: number): void {
+  slider.min = yearInput.min = String(lowest);
+  if (year < lowest) year = lowest;
+  showYear();
+}
+
 function setMode(next: Mode): void {
   mode = next;
   latestClick++;
   panel.hidden = true;
   modeYear.setAttribute('aria-pressed', String(next === 'year'));
   modePin.setAttribute('aria-pressed', String(next === 'pin'));
+  modeKnown.setAttribute('aria-pressed', String(next === 'known'));
+  regionsWrap.hidden = next === 'known';
+  setSliderMin(next === 'known' ? KNOWN_MIN_YEAR : min);
+  if (next !== 'known') known.hide();
   controls.hidden = next === 'pin';
   coordsForm.hidden = next !== 'pin';
   coordsError.hidden = true;
@@ -214,25 +232,31 @@ function setMode(next: Mode): void {
     if (backgroundYear !== null) setTiles(backgroundYear);
   } else {
     pin.clear();
-    setTiles(year);
+    setTiles(tileYear(year));
     applyEra(year);
     for (const l of FILL_LAYERS) map.setPaintProperty(l.id, 'fill-color', ['get', 'color']);
+  }
+  if (next === 'known') {
+    if (year === max) setYear(KNOWN_START_YEAR); // today everything is known: start somewhere telling
+    known.show(year);
   }
   setRegionsLayer();
 }
 modeYear.addEventListener('click', () => setMode('year'));
 modePin.addEventListener('click', () => setMode('pin'));
+modeKnown.addEventListener('click', () => setMode('known'));
 
 function setYear(next: number): void {
   year = next;
   showYear();
-  if (mode === 'year') {
-    setTilesSoon(year);
+  if (mode !== 'pin') {
+    setTilesSoon(tileYear(year));
     applyEra(year);
   }
+  if (mode === 'known') known.show(year);
 }
 slider.addEventListener('input', () => setYear(Number(slider.value)));
-yearInput.addEventListener('change', () => setYear(clampYear(yearInput.value, min, max, year)));
+yearInput.addEventListener('change', () => setYear(clampYear(yearInput.value, Number(slider.min), max, year)));
 let lastClick: { lat: number; lng: number } | null = null;
 
 function setPinView(view: PinView): void {
@@ -320,6 +344,7 @@ regionsBox.addEventListener('change', () => {
 
 map.on('click', (e) => {
   const { lat, lng } = e.lngLat.wrap();
+  if (mode === 'known') return known.pickNear(lng, lat);
   lastClick = { lat, lng };
   coordsInput.value = `${lat.toFixed(4)}, ${lng.toFixed(4)}`; // handy for copying / editing
   coordsError.hidden = true;
@@ -341,3 +366,13 @@ coordsForm.addEventListener('submit', (event) => {
   map.flyTo({ center: [place.lng, place.lat], zoom: Math.max(map.getZoom(), 5) });
   void lookup(place.lat, place.lng);
 });
+
+// Shareable link straight into a mode: ?mode=known&view=china&year=1225
+if (params.get('mode') === 'known') {
+  const start = () => {
+    setMode('known');
+    if (params.has('year')) setYear(clampYear(params.get('year')!, KNOWN_MIN_YEAR, max, year));
+  };
+  if (map.isStyleLoaded()) start();
+  else map.once('style.load', start);
+}

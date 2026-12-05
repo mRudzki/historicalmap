@@ -295,3 +295,36 @@ test('legal pages are linked from the map and identify the operator', async ({ p
   await page.getByRole('link', { name: 'Back to the map' }).click();
   await expect(page.locator('#map')).toBeVisible();
 });
+
+test('known world: fogs what a people did not know, by year, with sources', async ({ page }) => {
+  await page.goto('/?lat=35&lng=60&zoom=2');
+  await page.locator('#mode-known').click();
+  // the default year (today) would show a fully known world: the mode starts in 1500
+  await expect(page.locator('#year-label')).toHaveText('1500');
+  await expect(page.locator('#panel h2')).toHaveText('The known world in 1500');
+  await expect(page.locator('#known-snapshot')).toContainText('Dias, da Gama, Columbus');
+  await expect(page.locator('#panel .known-sources a').first()).toHaveAttribute('href', /^https:\/\//);
+  const fog = () => page.evaluate(() => (window as any).__map.querySourceFeatures('known-world').length);
+  await expect.poll(fog).toBeGreaterThan(0);
+
+  // the slider reaches back before the borders data starts
+  await expect(page.locator('#slider')).toHaveAttribute('min', '-500');
+  await page.locator('#known-viewpoint').selectOption('china');
+  await page.locator('#year-input').fill('-100');
+  await page.locator('#year-input').press('Enter');
+  await expect(page.locator('#known-snapshot')).toContainText('Zhang Qian');
+
+  // a click picks the people living closest to the place (Rome, in antiquity)
+  await page.goto('/?mode=known&year=150&lat=41.9&lng=12.5&zoom=4');
+  await expect(page.locator('#panel h2')).toHaveText('The known world in 150');
+  const canvas = page.locator('#map canvas');
+  const box = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(page.locator('#known-viewpoint')).toHaveValue('greco-roman');
+  await expect(page.locator('#known-snapshot')).toContainText("Ptolemy's Geography");
+
+  // back in year mode the slider starts where the borders data does again
+  await page.locator('#mode-year').click();
+  await expect(page.locator('#slider')).not.toHaveAttribute('min', '-500');
+  await expect(page.locator('#panel')).toBeHidden();
+});
