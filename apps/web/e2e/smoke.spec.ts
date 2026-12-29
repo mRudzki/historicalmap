@@ -330,6 +330,11 @@ test('known world: fogs what a people did not know, by year, with sources', asyn
   // back in year mode the slider starts where the borders data does again
   await page.locator('#mode-year').click();
   await expect(page.locator('#year-input')).not.toHaveAttribute('min', '-298000');
+  // 150 is before the fixtures' borders data: Year mode keeps the year and shows deep time instead
+  await expect(page.locator('#year-label')).toHaveText('150');
+  await expect(page.locator('#panel')).toContainText('There are no borders on the map before');
+  await page.locator('#year-input').fill('1060');
+  await page.locator('#year-input').press('Enter');
   await expect(page.locator('#panel')).toBeHidden();
 });
 
