@@ -311,8 +311,8 @@ test('known world: fogs what a people did not know, by year, with sources', asyn
   const fog = () => page.evaluate(() => (window as any).__map.querySourceFeatures('known-world').length);
   await expect.poll(fog).toBeGreaterThan(0);
 
-  // the slider reaches back before the borders data starts
-  await expect(page.locator('#slider')).toHaveAttribute('min', '-500');
+  // the slider reaches back before the borders data starts, to the first people
+  await expect(page.locator('#year-input')).toHaveAttribute('min', '-298000');
   await page.locator('#known-viewpoint').selectOption('china');
   await page.locator('#year-input').fill('-100');
   await page.locator('#year-input').press('Enter');
@@ -329,6 +329,67 @@ test('known world: fogs what a people did not know, by year, with sources', asyn
 
   // back in year mode the slider starts where the borders data does again
   await page.locator('#mode-year').click();
-  await expect(page.locator('#slider')).not.toHaveAttribute('min', '-500');
+  await expect(page.locator('#year-input')).not.toHaveAttribute('min', '-298000');
   await expect(page.locator('#panel')).toBeHidden();
+});
+
+test('deep time: before the borders data the map shows what happened, with sources', async ({ page }) => {
+  await page.goto('/?lat=21&lng=-89&zoom=3');
+  await page.waitForFunction(() => (window as any).__map.isStyleLoaded());
+  // the year slider reaches back to the Big Bang
+  await expect(page.locator('#year-input')).toHaveAttribute('min', '-13786998000');
+  await page.locator('#year-input').fill('-66000000');
+  await page.locator('#year-input').press('Enter');
+  await expect(page.locator('#year-label')).toHaveText('66 million years ago');
+  await expect(page.locator('#panel')).toContainText('Cretaceous period');
+  await expect(page.locator('#panel .deep-events li.current')).toContainText('Chicxulub');
+  await expect(page.locator('.deep-marker.current')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-era', 'prehistory');
+  const visibility = () => page.evaluate(() => (window as any).__map.getLayoutProperty('polity-fill', 'visibility'));
+  await expect.poll(visibility).toBe('none');
+  // back in history the borders return and the deep-time panel goes away
+  await page.locator('#year-input').fill('1500');
+  await page.locator('#year-input').press('Enter');
+  await expect.poll(visibility).toBe('visible');
+  await expect(page.locator('.deep-marker')).toHaveCount(0);
+  await expect(page.locator('#panel')).toBeHidden();
+});
+
+test('space: zooming out leads from the globe to the planets, each with a description', async ({ page }) => {
+  await page.goto('/?lat=45&lng=12&zoom=1');
+  await page.waitForFunction(() => (window as any).__map.isStyleLoaded());
+  await page.getByRole('button', { name: 'Zoom out to space' }).click();
+  await expect(page.locator('#space')).toBeVisible();
+  await expect(page.locator('#map')).toBeHidden();
+  await expect(page.locator('#panel h2').first()).toHaveText('The Solar System');
+  await page.locator('.space-visible button', { hasText: 'Jupiter' }).click();
+  await expect(page.locator('#space-object')).toContainText('Galileo');
+  await page.locator('.space-close').click();
+  await expect(page.locator('#space-object')).toHaveCount(0);
+
+  // Known world in space: in 1500 the planets beyond Saturn and the galaxies were not known
+  await page.locator('#mode-known').click();
+  await expect(page.locator('#panel')).toContainText('What people knew about the universe in 1500');
+  await expect(page.locator('#known-snapshot')).toContainText('al-Sufi');
+  await expect(page.locator('.space-visible button', { hasText: 'Uranus' })).toHaveCount(0);
+  await page.locator('#year-input').fill('1800');
+  await page.locator('#year-input').press('Enter');
+  await page.locator('#year-input').blur();
+  await page.keyboard.press('-'); // zoom out to the outer planets
+  await page.keyboard.press('-');
+  await expect(page.locator('.space-visible button', { hasText: 'Uranus' })).toBeVisible();
+  // Galileo drew Neptune as a star in 1612; it was recognised as a planet only in 1846
+  await expect(page.locator('.space-visible button', { hasText: 'Neptune' })).toHaveText('Neptune ?');
+
+  await page.getByRole('button', { name: 'Back to Earth' }).click();
+  await expect(page.locator('#space')).toBeHidden();
+  await expect(page.locator('#map')).toBeVisible();
+});
+
+test('space: before the Earth formed, Year mode shows the universe', async ({ page }) => {
+  await page.goto('/?year=-10000000000');
+  await expect(page.locator('#year-label')).toHaveText('10 billion years ago');
+  await expect(page.locator('#space')).toBeVisible();
+  await expect(page.locator('#panel')).toContainText('The universe: 10 billion years ago');
+  await expect(page.locator('#panel')).toContainText('Gaia-Enceladus');
 });

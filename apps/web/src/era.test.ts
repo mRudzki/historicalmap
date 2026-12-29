@@ -3,6 +3,9 @@ import { eraFor } from './era';
 
 describe('eraFor', () => {
   it.each([
+    [-66_000_000, 'prehistory'],
+    [-3301, 'prehistory'],
+    [-3300, 'ancient'],
     [-3000, 'ancient'],
     [-44, 'ancient'],
     [475, 'ancient'],

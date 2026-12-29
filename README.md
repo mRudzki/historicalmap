@@ -13,6 +13,19 @@ Aztecs, the Incas, the Polynesians) or click near their home, and the map is fog
 half-fogged where they had only heard of a land. Each moment cites its sources (geographies, travel accounts, maps,
 expeditions). The slider reaches back to 500 BC in this mode. Link straight into it with `?mode=known&view=china&year=1225`.
 
+**Deep time**: the Year slider starts at the Big Bang. Its left part is logarithmic (13.8 billion years ago, the
+dinosaurs, the first people, the first cities), the rest is one step per year where the borders data is. Before the
+borders data the map shows the land of today with markers for what happened around that time (the asteroid at
+Chicxulub, out of Africa, Göbekli Tepe...), the geologic period, and sources. Link with `?year=-66000000`.
+
+**Space**: zoom out past the globe (or press *Zoom out to space*) and the map turns into a "powers of ten" map of
+space, from the Earth and the Moon to the Solar System, the nearest stars, the Milky Way, the Local Group,
+superclusters and the edge of the observable universe. Click anything for a description and how we found out about it.
+In Year mode only what had formed by then is shown (before the Earth formed, Year mode goes to space by itself); in
+Known world, what people did not know yet is fogged and the panel tells what they believed about the universe at the
+time. Known world also has a *Humankind* view, back to 300,000 years ago: where our species lived, and where only other
+humans did. Link with `?space=1`.
+
 An educational project: borders are approximate.
 
 ## Quick start

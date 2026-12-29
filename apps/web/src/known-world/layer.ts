@@ -7,6 +7,8 @@ import { VIEWPOINTS, pickViewpoint, snapshotAt, type Viewpoint } from './viewpoi
 
 export const KNOWN_SOURCE = 'known-world';
 export const KNOWN_MIN_YEAR = -500;
+/** Known world reaches back to the first people (the Humankind view) on the slider's deep-time stretch. */
+export { FIRST_HUMANS as KNOWN_DEEP_FROM } from '../deep-time/scale';
 export const KNOWN_START_YEAR = 1500;
 const FOG = '#1b2333';
 export const FOG_OPACITY = { unknown: 0.78, vague: 0.42 } as const;
@@ -98,7 +100,9 @@ export class KnownWorld {
         el('div', { className: 'known-snapshot-title', textContent: `${snapshot.title} (${formatYear(snapshot.year)})` }),
         el('p', { textContent: snapshot.note })),
       el('ul', { className: 'known-legend' },
-        legendItem(0, t.knownKnown), legendItem(FOG_OPACITY.vague, t.knownVague), legendItem(FOG_OPACITY.unknown, t.knownUnknown)),
+        ...(v.settlement
+          ? [legendItem(0, t.humanKnown), legendItem(FOG_OPACITY.vague, t.humanVague), legendItem(FOG_OPACITY.unknown, t.humanUnknown)]
+          : [legendItem(0, t.knownKnown), legendItem(FOG_OPACITY.vague, t.knownVague), legendItem(FOG_OPACITY.unknown, t.knownUnknown)])),
       el('h3', { textContent: t.knownSources }),
       sources,
       el('p', { className: 'muted', textContent: t.knownApprox }),

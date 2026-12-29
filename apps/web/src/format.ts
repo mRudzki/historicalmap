@@ -1,8 +1,20 @@
+import { PRESENT, roundSignificant } from './deep-time/scale';
 import { t } from './strings';
 
 export const UNNAMED = 'Unnamed territory';
 
+/** Before this year dates read as "years ago" (12,000 years ago rather than 10,000 BC). */
+export const YEARS_AGO_BEFORE = -10_000;
+
+const trim = (n: number) => String(Number(n.toPrecision(3)));
+
 export function formatYear(year: number): string {
+  if (year < YEARS_AGO_BEFORE) {
+    const ago = roundSignificant(PRESENT - year);
+    if (ago >= 1e9) return t.yearsAgo(`${trim(ago / 1e9)} ${t.billion}`);
+    if (ago >= 1e6) return t.yearsAgo(`${trim(ago / 1e6)} ${t.million}`);
+    return t.yearsAgo(ago.toLocaleString('en-US'));
+  }
   return year < 0 ? `${-year} ${t.bc}` : String(year);
 }
 
