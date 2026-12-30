@@ -488,3 +488,70 @@ input, button { accent-color: var(--accent); }
   #panel { top: 64px; max-height: 42%; }
   #panel .known-hint { display: none; }
 }
+
+/* ---- Prehistory (before writing): ochre on stone ---- */
+:root[data-era="prehistory"] {
+  --font-body: Georgia, 'Times New Roman', serif;
+  --font-heading: 'IM Fell English', Georgia, serif;
+  --font-display: 'IM Fell English', Georgia, serif;
+  --heading-size: 1.1rem;
+  --year-size: 1.15rem;
+  --ink: #2b2118;
+  --ink-soft: #4e3a28;
+  --ink-muted: #7a6550;
+  --heading-ink: #8a3415;
+  --surface: rgba(236,226,207,.96);
+  --tint: #e3d3b6;
+  --tint-strong: #d6bf98;
+  --accent: #9b3d18;
+  --on-accent: #fbf3e6;
+  --link: #7a2f12;
+  --radius: 14px 4px 12px 6px;
+  --frame: 1px solid #b59b78;
+  --shadow: 0 2px 8px rgba(50,25,5,.35);
+}
+
+/* ---- Deep time on the map ---- */
+.deep-events li { display: flex; gap: 8px; align-items: flex-start !important; padding: 4px 4px !important; border-radius: 4px; font-size: .88rem; }
+.deep-events li.current { background: var(--tint-strong); }
+.deep-events li.has-place { cursor: pointer; }
+.deep-date { flex: none; width: 6.5em; color: var(--ink-muted); font-variant-numeric: tabular-nums; font-size: .8rem; }
+.deep-sources a { color: var(--link); font-size: .78rem; }
+.deep-periods { margin: 0 0 6px; }
+.deep-marker { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.deep-dot { width: 10px; height: 10px; border-radius: 50%; background: #b5461b; border: 2px solid #fff6e8; box-shadow: 0 0 3px #0008; }
+.deep-label { font: 12px/1.2 Georgia, serif; color: #2b2118; background: rgba(245,236,218,.85); padding: 1px 4px; border-radius: 3px;
+  white-space: nowrap; }
+.deep-marker.current .deep-dot { background: #e0a100; width: 14px; height: 14px; }
+.deep-marker.current .deep-label { font-weight: 700; }
+
+/* ---- Space ---- */
+#space { position: absolute; inset: 0; z-index: 0; touch-action: none; cursor: grab; display: block; }
+#space[hidden] { display: none; }
+#space-toggle { position: absolute; z-index: 1; right: calc(var(--fx) + 16px); bottom: calc(var(--fb) + 84px); padding: 8px 12px;
+  font: inherit; cursor: pointer; background: var(--surface); color: var(--ink); border: var(--frame); border-radius: var(--radius);
+  box-shadow: var(--shadow); }
+html.in-space #map, html.in-space #era-paper, html.in-space #era-frame, html.in-space #regions-wrap { visibility: hidden; }
+html.in-space, :root.in-space[data-era] {
+  --surface: rgba(12,16,30,.9); --ink: #e8ecf6; --ink-soft: #c5cde0; --ink-muted: #98a3bd; --heading-ink: #ffd98a;
+  --tint: #1d2540; --tint-strong: #2c3860; --accent: #6f8fe0; --on-accent: #fff; --link: #9fc0ff; --frame: 1px solid #2c3860;
+  --fx: 0px; --ft: 0px; --fb: 0px;
+  --font-body: system-ui, sans-serif; --font-heading: var(--font-body); --font-display: var(--font-body); --radius: 8px;
+  --accent-fill: var(--accent); --shadow: 0 2px 8px rgba(0,0,0,.5);
+  --input-bg: #0e1426; --input-border: 1px solid #2c3860; --input-radius: 4px; --input-shadow: none;
+  --track: #2c3860; --track-h: 6px; --track-radius: 3px; --track-shadow: none;
+  --thumb: #8fa7ff; --thumb-w: 16px; --thumb-h: 16px; --thumb-radius: 50%; --thumb-shadow: none; --thumb-clip: none;
+  --thumb-border: 0 solid transparent; --year-size: 1rem; --year-spacing: normal;
+}
+html.in-space #known-snapshot { background: var(--tint); }
+html.in-space #panel { font-size: .92rem; }
+html.in-space .legal-links a { text-shadow: none; }
+html.in-space #panel { max-height: calc(100% - 180px); }
+#space-object { position: relative; margin: -4px -8px 10px; padding: 8px; border-radius: 6px; background: var(--tint); }
+#space-object h2 { padding-right: 24px; }
+.space-close { position: absolute; top: 4px; right: 6px; border: 0; background: transparent; color: inherit; font-size: 1.2rem; cursor: pointer; }
+.space-discovery { font-size: .88rem; }
+.space-visible { display: flex; flex-wrap: wrap; gap: 4px; }
+#panel .space-visible li { padding: 0; }
+.space-visible button { font: inherit; font-size: .8rem; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--accent); background: transparent;
+  color: var(--ink); cursor: pointer; }

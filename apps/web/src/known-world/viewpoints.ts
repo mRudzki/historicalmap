@@ -4,6 +4,7 @@
 // known only by name and rough direction. Everything else is unknown.
 // The extents are approximate by nature: they are drawn from the sources listed with each snapshot.
 
+import { FIRST_HUMANS, PRESENT } from '../deep-time/scale';
 import { REGION_IDS, type RegionId } from './regions';
 
 export interface Source {
@@ -24,6 +25,8 @@ export interface Viewpoint {
   home: { name: string; lngLat: [number, number] };
   /** Last year the viewpoint makes sense (the culture or its documentation ends). */
   until: number;
+  /** The legend says where people lived instead of what they knew (the Humankind view). */
+  settlement?: boolean;
   snapshots: Snapshot[];
 }
 
@@ -82,7 +85,106 @@ const EUROPE_1780 = s(
     wiki('European exploration of Australia')],
 );
 
+
+// Humankind: where our species lived ("known") and where only other humans did ("vague":
+// Neanderthals, Denisovans, Homo erectus, the small humans of Flores and Luzon).
+const AFRICA: RegionId[] = [
+  'maghreb', 'sahara', 'sahel_west', 'guinea_coast', 'chad', 'congo', 'horn', 'nubia', 'great_lakes', 'swahili_coast',
+  'angola', 'southern_africa', 'egypt', 'libya',
+];
+const ARCHAIC_WEST: RegionId[] = [
+  'iberia', 'gaul', 'italy', 'balkans', 'germania', 'carpathians', 'pontic_steppe', 'caucasus', 'anatolia', 'levant',
+  'mesopotamia', 'persia', 'central_asia', 'siberia_west',
+];
+const ARCHAIC_EAST: RegionId[] = [
+  'indus', 'ganges', 'deccan', 'north_china', 'south_china', 'se_asia_mainland', 'sumatra_java', 'east_indonesia',
+  'philippines', 'tibet',
+];
+const ago = (years: number) => PRESENT - years;
+const H60K: RegionId[] = [
+  ...AFRICA, 'levant', 'arabia', 'persia', 'indus', 'ganges', 'deccan', 'sri_lanka', 'se_asia_mainland', 'sumatra_java',
+  'borneo', 'east_indonesia', 'south_china', 'new_guinea', 'australia_north', 'red_sea', 'persian_gulf', 'arabian_sea',
+  'bay_of_bengal', 'indonesian_seas', 'zanj_sea', 'south_china_sea',
+];
+const H45K: RegionId[] = [
+  ...H60K, 'iberia', 'gaul', 'italy', 'balkans', 'germania', 'carpathians', 'pontic_steppe', 'rus', 'caucasus', 'anatolia',
+  'mesopotamia', 'central_asia', 'siberia_west', 'north_china', 'mongolia', 'philippines', 'australia_south', 'britain',
+  'mediterranean', 'black_sea', 'caspian', 'east_china_sea',
+];
+const H30K: RegionId[] = [
+  ...H45K, 'japan', 'korea', 'manchuria', 'siberia_east', 'tibet', 'tasmania', 'melanesia', 'russia_north', 'kazakh_steppe', 'tarim',
+];
+const AMERICAS: RegionId[] = [
+  'alaska', 'na_west', 'na_east', 'mexico_north', 'mesoamerica', 'isthmus', 'gran_colombia', 'andes', 'chile', 'amazon',
+  'brazil_east', 'plata', 'patagonia',
+];
+const H15K: RegionId[] = [...H30K, ...AMERICAS];
+const H8K: RegionId[] = [...H15K, 'scandinavia', 'ireland', 'baltic_east', 'canada_west', 'canada_east', 'north_sea_baltic'];
+const H2500: RegionId[] = [...H8K, 'canada_arctic', 'greenland', 'caribbean'];
+const H1000BC: RegionId[] = [...H2500, 'micronesia'];
+const H1000: RegionId[] = [...H1000BC, 'madagascar', 'iceland'];
+const H1280: RegionId[] = [...H1000, 'polynesia', 'hawaii', 'new_zealand'];
+
+const HUMANKIND: Viewpoint = {
+  id: 'humankind',
+  name: 'Humankind (where people lived)',
+  home: { name: 'Omo Kibish, Ethiopia', lngLat: [35.95, 5.4] },
+  until: 3000,
+  settlement: true,
+  snapshots: [
+    s(FIRST_HUMANS, 'The first Homo sapiens',
+      'Our species lives only in Africa (Jebel Irhoud in Morocco, Omo Kibish in Ethiopia). Half-fogged: lands of other humans, the Neanderthals in Europe and western Asia, the Denisovans and Homo erectus in Asia, the tiny Homo floresiensis on Flores. No one has yet set foot in Australia or the Americas.',
+      AFRICA, [...ARCHAIC_WEST, ...ARCHAIC_EAST],
+      [wiki('Jebel Irhoud'), wiki('Omo remains'), wiki('Archaic humans'), wiki('Neanderthal'), wiki('Denisovan')]),
+    s(ago(120_000), 'Into the Levant and Arabia',
+      'During a wet phase people of our species reach the Levant (Skhul and Qafzeh caves) and a green Arabia, but these early groups leave few descendants.',
+      [...AFRICA, 'levant', 'arabia', 'red_sea'], [...ARCHAIC_WEST, ...ARCHAIC_EAST],
+      [wiki('Skhul and Qafzeh hominins'), wiki('Early expansions of hominins out of Africa')]),
+    s(ago(60_000), 'Out of Africa',
+      'Homo sapiens spreads along the coasts of southern Asia and crosses the sea to Sahul (Australia and New Guinea), the first long sea crossing in human history.',
+      H60K, ARCHAIC_WEST.filter((r) => !H60K.includes(r)).concat(['north_china', 'tibet', 'philippines']),
+      [wiki('Southern dispersal'), wiki('Madjedbebe'), wiki('Prehistory of Australia')]),
+    s(ago(45_000), 'Europe and northern Asia',
+      'Our species reaches Europe and Siberia (Ust\'-Ishim, 45,000 years ago) and meets the Neanderthals, who disappear within a few thousand years. Denisovans still live in the mountains of Asia.',
+      H45K, ['tibet', 'siberia_east', 'japan'],
+      [wiki('Early European modern humans'), wiki('Ust\'-Ishim man'), wiki('Neanderthal extinction')]),
+    s(ago(30_000), 'The last of the other humans',
+      'People live from Tasmania to the Arctic Circle (Yana, 32,000 years ago), in Japan and on the Tibetan plateau. Homo sapiens is now the only human species left. Ice sheets cover northern Europe and North America.',
+      H30K, [],
+      [wiki('Yana Rhinoceros Horn Site'), wiki('Japanese Paleolithic'), wiki('Last Glacial Maximum')]),
+    s(ago(15_000), 'The Americas',
+      'People have crossed the land bridge of Beringia and reach the southern tip of South America within a few thousand years: footprints at White Sands are 21,000 to 23,000 years old, Monte Verde in Chile 14,500.',
+      H15K, [],
+      [wiki('Settlement of the Americas'), wiki('White Sands fossil footprints'), wiki('Monte Verde')]),
+    s(-8000, 'After the ice',
+      'As the ice sheets melt, people move north into Scandinavia, Ireland and Canada; farming begins in the Fertile Crescent, China and Mexico.',
+      H8K, [],
+      [wiki('Mesolithic'), wiki('Neolithic Revolution')]),
+    s(-2500, 'The Arctic and the Caribbean',
+      'Paleo-Inuit hunters spread across the Canadian Arctic to Greenland (Saqqaq culture); canoe people settle the islands of the Caribbean.',
+      H2500, [],
+      [wiki('Paleo-Eskimo'), wiki('Saqqaq culture'), wiki('Pre-Arawak peoples of the Caribbean')]),
+    s(-1000, 'Into the Pacific',
+      'Austronesian seafarers settle the Marianas (about 1500 BC) and, as the Lapita people, Vanuatu, Fiji, Tonga and Samoa.',
+      H1000BC, [],
+      [wiki('Austronesian peoples'), wiki('Lapita culture')]),
+    s(1000, 'Madagascar and Iceland',
+      'Austronesian sailors from Borneo have settled Madagascar; Norse farmers settle Iceland (874).',
+      H1000, [],
+      [wiki('Madagascar'), wiki('Settlement of Iceland')]),
+    s(1280, 'The last lands',
+      'Polynesian navigators reach Hawaii, Rapa Nui and finally Aotearoa (New Zealand), the last large habitable land on Earth to be settled.',
+      H1280, [],
+      [wiki('Polynesian navigation'), doi('Wilmshurst et al. 2011, High-precision radiocarbon dating shows recent and rapid initial human colonization of East Polynesia, PNAS', '10.1073/pnas.1015876108')]),
+    s(1956, 'Antarctica',
+      'The first permanent research stations are built in Antarctica for the International Geophysical Year: people now live on every continent, and ships and planes cross every ocean.',
+      [...REGION_IDS], [],
+      [wiki('Research stations in Antarctica'), wiki('International Geophysical Year')]),
+  ],
+};
+
 export const VIEWPOINTS: Viewpoint[] = [
+  HUMANKIND,
   {
     id: 'greco-roman',
     name: 'Greeks and Romans',

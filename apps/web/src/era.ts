@@ -2,7 +2,7 @@
 // The polity fills keep their own colours, so the map stays as readable in every era.
 
 export type EraId =
-  | 'ancient' | 'medieval' | 'early-modern' | 'industrial' | 'modern'
+  | 'prehistory' | 'ancient' | 'medieval' | 'early-modern' | 'industrial' | 'modern'
   // From 1990 the page dresses like the websites of the time.
   | 'web-1990' | 'web-1996' | 'web-2004' | 'web-2013';
 
@@ -16,12 +16,14 @@ export interface Era {
   border: string;
 }
 
-// Ordered by `from`. Boundaries are the usual textbook ones (fall of the Western Roman Empire,
+// Ordered by `from`. Boundaries are the usual textbook ones (the first writing, fall of the Western Roman Empire,
 // c. 1500, the French and Industrial Revolutions, the First World War). From 1990: the early web
 // (grey Netscape pages), the Windows 98 / table-layout years, Web 2.0 gloss and flat design;
 // from 2020 back to today's look.
 export const ERAS: readonly Era[] = [
-  { id: 'ancient', from: -Infinity, ocean: '#b6d0d2', border: '#5a4632' },
+  // Before writing (about 3300 BC): cave ochre and charcoal.
+  { id: 'prehistory', from: -Infinity, ocean: '#a9c1bd', border: '#5a3b24' },
+  { id: 'ancient', from: -3300, ocean: '#b6d0d2', border: '#5a4632' },
   { id: 'medieval', from: 476, ocean: '#aec6c4', border: '#4b3621' },
   { id: 'early-modern', from: 1500, ocean: '#bfd3d6', border: '#4a3f33' },
   { id: 'industrial', from: 1789, ocean: '#b9d2df', border: '#444' },

@@ -15,7 +15,11 @@ import { clampYear, formatYear, parseCoordinates, tileUrl } from './format';
 import { PinLayer, HISTORY_SOURCE, emptyHistory, historyLayers } from './pin-mode';
 import { renderHistoryPanel, renderPanel, renderRewindPanel, type PinView } from './panel';
 import { Rewind } from './rewind';
-import { KNOWN_MIN_YEAR, KNOWN_SOURCE, KNOWN_START_YEAR, KnownWorld, emptyFog, knownWorldLayers } from './known-world/layer';
+import { KNOWN_DEEP_FROM, KNOWN_MIN_YEAR, KNOWN_SOURCE, KNOWN_START_YEAR, KnownWorld, emptyFog, knownWorldLayers } from './known-world/layer';
+import { BIG_BANG, TimeScale } from './deep-time/scale';
+import { DeepTime, EARTH_FORMED } from './deep-time/layer';
+import { SpaceView } from './space/view';
+import { loadLand } from './land';
 import { t } from './strings';
 
 // Production: the worker is emitted by the maplibreWorker plugin in vite.config.ts (dev needs nothing).
@@ -41,6 +45,7 @@ const regionsBox = document.getElementById('regions') as HTMLInputElement;
 const coordsForm = document.getElementById('coords') as HTMLFormElement;
 const coordsInput = document.getElementById('coords-input') as HTMLInputElement;
 const coordsError = document.getElementById('coords-error') as HTMLElement;
+const spaceToggle = document.getElementById('space-toggle') as HTMLButtonElement;
 
 // The API may be briefly down (restart, deploy): keep retrying instead of leaving a dead page.
 async function loadRange(): Promise<{ min: number | null; max: number | null }> {
@@ -61,10 +66,19 @@ if (range.min === null || range.max === null) {
 const { min, max } = { min: range.min, max: range.max };
 
 let year = max;
-slider.min = yearInput.min = String(min);
-slider.max = yearInput.max = String(max);
+// The slider's positions are steps of a time scale: deep time (logarithmic) on the left, then one
+// step per year; the number input holds the year itself.
+let scale = new TimeScale(BIG_BANG, min, max);
+const applyScale = () => {
+  slider.min = '0';
+  slider.max = String(scale.total);
+  yearInput.min = String(scale.min);
+  yearInput.max = String(max);
+};
+applyScale();
 const showYear = () => {
-  slider.value = yearInput.value = String(year);
+  slider.value = String(scale.toPos(year));
+  yearInput.value = String(year);
   yearLabel.textContent = formatYear(year);
 };
 showYear();
@@ -106,9 +120,12 @@ const map = new maplibregl.Map({
       [source]: { type: 'vector', tiles: [tileUrl(TILES_URL, year)], minzoom: 0, maxzoom: 8, attribution },
       [HISTORY_SOURCE]: { type: 'geojson', data: emptyHistory as never },
       [KNOWN_SOURCE]: { type: 'geojson', data: emptyFog as never },
+      land: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: [
       { id: 'ocean', type: 'background', paint: { 'background-color': eraFor(year).ocean } },
+      // Before the borders data starts there are no polities to draw the land with.
+      { id: 'land-fill', type: 'fill', source: 'land', layout: { visibility: 'none' }, paint: { 'fill-color': '#d8ccab' } },
       // HB (approximate) sits below OHM: its borders must not be drawn over the opaque OHM fill
       fillLayer('fallback-fill', 'fallback', 0.55),
       ...lineLayers('fallback'),
@@ -124,19 +141,27 @@ const map = new maplibregl.Map({
   },
 });
 
+// Layout and paint changes need the style, not every tile: isStyleLoaded() is false while tiles load.
+let styleReady = false;
+map.once('style.load', () => (styleReady = true));
+const onStyle = (fn: () => void) => (styleReady ? fn() : map.once('style.load', fn));
+
 // Test hook: lets the e2e test check that tiles are actually rendered.
 (window as unknown as { __map: maplibregl.Map }).__map = map;
 
 // The page's look follows the shown year (see era.ts); CSS reads <html data-era>.
 const BORDER_LAYERS = ['fallback-line-precise', 'fallback-line-approx', 'polities-line-precise', 'polities-line-approx'];
 let shownEra: Era | null = null;
+let shownNoEarth = false;
 function applyEra(y: number): void {
   const era = eraFor(y);
-  if (era === shownEra) return;
+  const noEarth = y < EARTH_FORMED;
+  if (era === shownEra && noEarth === shownNoEarth) return;
   shownEra = era;
+  shownNoEarth = noEarth;
   document.documentElement.dataset.era = era.id;
   const paint = () => {
-    map.setPaintProperty('ocean', 'background-color', era.ocean);
+    map.setPaintProperty('ocean', 'background-color', noEarth ? '#03050b' : era.ocean);
     for (const id of BORDER_LAYERS) map.setPaintProperty(id, 'line-color', era.border);
   };
   if (map.isStyleLoaded()) paint();
@@ -204,11 +229,79 @@ const setRegionsLayer = () =>
 
 // Known-world mode reaches back before the borders data starts (the fog needs no tiles).
 const tileYear = (y: number) => Math.min(max, Math.max(min, y));
-function setSliderMin(lowest: number): void {
-  slider.min = yearInput.min = String(lowest);
-  if (year < lowest) year = lowest;
+function setTimeRange(deepFrom: number, histFrom: number): void {
+  scale = new TimeScale(deepFrom, histFrom, max);
+  applyScale();
+  if (year < scale.min) year = scale.min;
   showYear();
 }
+
+// ---- Deep time: before the borders data, the map shows bare land and what happened ----
+const deepTime = new DeepTime(map, panel);
+const bordersFrom = () => (mode === 'known' ? KNOWN_MIN_YEAR : min);
+const POLITY_LAYERS = [...FILL_LAYERS.map((l) => l.id), ...BORDER_LAYERS];
+let landLoaded = false;
+let shownDeep: boolean | null = null;
+function applyDeepTime(): void {
+  const deep = mode !== 'pin' && year < bordersFrom();
+  if (deep && !landLoaded) {
+    landLoaded = true;
+    void loadLand('50m').then((land) => onStyle(() => (map.getSource('land') as maplibregl.GeoJSONSource).setData(land as never)));
+  }
+  if (deep !== shownDeep || deep) {
+    shownDeep = deep;
+    const paint = () => {
+      for (const id of POLITY_LAYERS) map.setLayoutProperty(id, 'visibility', deep ? 'none' : 'visible');
+      map.setLayoutProperty('land-fill', 'visibility', deep && year >= EARTH_FORMED ? 'visible' : 'none');
+    };
+    onStyle(paint);
+  }
+  if (mode === 'year' && deep && !space.active) deepTime.show(year, min);
+  else if (deepTime.visible) {
+    deepTime.hide();
+    if (mode === 'year' && !space.active) panel.hidden = true;
+  }
+}
+
+// ---- Space: zooming out past the globe ----
+const space = new SpaceView(document.body, panel, () => exitSpace());
+(window as unknown as { __space: SpaceView }).__space = space; // test hook
+const globeRadiusPx = () => (512 * 2 ** map.getZoom()) / (2 * Math.PI);
+const MILKY_WAY_WIDTH = 2.2e21;
+const SOLAR_SYSTEM_WIDTH = 2.4e12;
+function enterSpace(zoomTo?: number): void {
+  if (space.active || mode === 'pin') return;
+  const { lng, lat } = map.getCenter();
+  deepTime.hide();
+  space.setState(year, mode === 'known' ? 'known' : 'year');
+  space.enter({ globeRadiusPx: globeRadiusPx(), lng, lat, zoomTo });
+  spaceToggle.textContent = t.backToEarth;
+  spaceToggle.setAttribute('aria-pressed', 'true');
+}
+function exitSpace(): void {
+  if (!space.active) return;
+  space.exit();
+  spaceToggle.textContent = t.toSpace;
+  spaceToggle.setAttribute('aria-pressed', 'false');
+  panel.hidden = true;
+  // Before the Earth formed there is nothing to come back to: the map starts with the Earth.
+  if (year < EARTH_FORMED) year = EARTH_FORMED;
+  setYear(year);
+}
+spaceToggle.textContent = t.toSpace;
+spaceToggle.addEventListener('click', () => {
+  if (space.active) exitSpace();
+  else enterSpace(year < EARTH_FORMED ? Math.log10(MILKY_WAY_WIDTH) : Math.log10(SOLAR_SYSTEM_WIDTH));
+});
+// Scrolling out at the globe's smallest zoom keeps going, into space.
+let outwards = 0;
+map.getCanvasContainer().addEventListener('wheel', (e) => {
+  if (space.active || mode === 'pin') return;
+  if (e.deltaY > 0 && map.getZoom() <= map.getMinZoom() + 0.02) {
+    outwards += e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+    if (outwards > 240) { outwards = 0; enterSpace(); }
+  } else outwards = 0;
+}, { passive: true });
 
 function setMode(next: Mode): void {
   mode = next;
@@ -218,7 +311,9 @@ function setMode(next: Mode): void {
   modePin.setAttribute('aria-pressed', String(next === 'pin'));
   modeKnown.setAttribute('aria-pressed', String(next === 'known'));
   regionsWrap.hidden = next === 'known';
-  setSliderMin(next === 'known' ? KNOWN_MIN_YEAR : min);
+  if (next === 'pin') exitSpace();
+  setTimeRange(next === 'known' ? KNOWN_DEEP_FROM : BIG_BANG, next === 'known' ? KNOWN_MIN_YEAR : min);
+  spaceToggle.hidden = next === 'pin';
   if (next !== 'known') known.hide();
   controls.hidden = next === 'pin';
   coordsForm.hidden = next !== 'pin';
@@ -238,8 +333,10 @@ function setMode(next: Mode): void {
   }
   if (next === 'known') {
     if (year === max) setYear(KNOWN_START_YEAR); // today everything is known: start somewhere telling
-    known.show(year);
+    if (!space.active) known.show(year);
   }
+  applyDeepTime();
+  space.setState(year, next === 'known' ? 'known' : 'year');
   setRegionsLayer();
 }
 modeYear.addEventListener('click', () => setMode('year'));
@@ -253,10 +350,14 @@ function setYear(next: number): void {
     setTilesSoon(tileYear(year));
     applyEra(year);
   }
-  if (mode === 'known') known.show(year);
+  if (mode === 'known' && !space.active) known.show(year);
+  applyDeepTime();
+  if (mode !== 'pin') space.setState(year, mode === 'known' ? 'known' : 'year');
+  // Before the Earth formed, Year mode goes to space (the map has nothing to show).
+  if (mode === 'year' && year < EARTH_FORMED && !space.active) enterSpace(Math.log10(MILKY_WAY_WIDTH));
 }
-slider.addEventListener('input', () => setYear(Number(slider.value)));
-yearInput.addEventListener('change', () => setYear(clampYear(yearInput.value, Number(slider.min), max, year)));
+slider.addEventListener('input', () => setYear(scale.toYear(Number(slider.value))));
+yearInput.addEventListener('change', () => setYear(clampYear(yearInput.value, scale.min, max, year)));
 let lastClick: { lat: number; lng: number } | null = null;
 
 function setPinView(view: PinView): void {
@@ -345,6 +446,7 @@ regionsBox.addEventListener('change', () => {
 map.on('click', (e) => {
   const { lat, lng } = e.lngLat.wrap();
   if (mode === 'known') return known.pickNear(lng, lat);
+  if (mode === 'year' && year < min) return; // deep time: no borders to look up
   lastClick = { lat, lng };
   coordsInput.value = `${lat.toFixed(4)}, ${lng.toFixed(4)}`; // handy for copying / editing
   coordsError.hidden = true;
@@ -371,7 +473,16 @@ coordsForm.addEventListener('submit', (event) => {
 if (params.get('mode') === 'known') {
   const start = () => {
     setMode('known');
-    if (params.has('year')) setYear(clampYear(params.get('year')!, KNOWN_MIN_YEAR, max, year));
+    if (params.has('year')) setYear(clampYear(params.get('year')!, scale.min, max, year));
+    if (params.has('space')) enterSpace(Math.log10(SOLAR_SYSTEM_WIDTH));
+  };
+  if (map.isStyleLoaded()) start();
+  else map.once('style.load', start);
+} else if (params.has('year') || params.has('space')) {
+  // ?year=-66000000 (deep time) or ?space=1: straight into a year and/or the space map.
+  const start = () => {
+    if (params.has('year')) setYear(clampYear(params.get('year')!, scale.min, max, year));
+    if (params.has('space')) enterSpace(year < EARTH_FORMED ? Math.log10(MILKY_WAY_WIDTH) : Math.log10(SOLAR_SYSTEM_WIDTH));
   };
   if (map.isStyleLoaded()) start();
   else map.once('style.load', start);
