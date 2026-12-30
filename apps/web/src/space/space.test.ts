@@ -56,3 +56,17 @@ describe('cosmology', () => {
     expect(cosmologyAt(1924)?.title).toBe('Other galaxies');
   });
 });
+
+describe('kelvinToRgb', () => {
+  it('gives red dwarfs orange, the Sun near white, hot stars blue-white', async () => {
+    const { kelvinToRgb } = await import('./starlight');
+    const [r1, , b1] = kelvinToRgb(3000);
+    expect(r1).toBe(255);
+    expect(b1).toBeLessThan(120);
+    const sun = kelvinToRgb(5772);
+    expect(Math.min(...sun)).toBeGreaterThan(200);
+    const [r2, , b2] = kelvinToRgb(10000);
+    expect(b2).toBe(255);
+    expect(r2).toBeLessThan(220);
+  });
+});

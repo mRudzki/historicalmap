@@ -30,6 +30,9 @@ export interface SpaceObject {
   /** Bodies that orbit another one: its id (the orbit is drawn). */
   orbits?: string;
   color: string;
+  /** Stars: surface temperature (K), for a true blackbody colour, and luminosity (Suns). */
+  temperature?: number;
+  luminosity?: number;
   /** Year it formed (it is not drawn before, in Year mode). */
   formed: number;
   /** First seen, not yet understood (a light in the sky, a smudge): drawn half-fogged in Known world. */
@@ -67,7 +70,7 @@ const ALWAYS = FIRST_HUMANS;
 
 export const OBJECTS: SpaceObject[] = [
   {
-    id: 'sun', name: 'Sun', kind: 'star', pos: [0, 0], radius: 696_000 * KM, color: '#ffd76a', formed: SOLAR_SYSTEM,
+    id: 'sun', name: 'Sun', kind: 'star', pos: [0, 0], radius: 696_000 * KM, color: '#ffd76a', temperature: 5772, luminosity: 1, formed: SOLAR_SYSTEM,
     known: ALWAYS,
     description: 'Our star: a ball of hot hydrogen and helium 109 times as wide as the Earth, holding 99.8% of the mass of the Solar System. It shines by fusing hydrogen into helium in its core.',
     discovery: 'Always known. That it is a star like the others, only much closer, was argued by Anaxagoras and Giordano Bruno and settled when stellar distances were measured in 1838.',
@@ -179,63 +182,63 @@ export const OBJECTS: SpaceObject[] = [
     sources: [wiki('Oort cloud')],
   },
   {
-    id: 'proxima', name: 'Proxima Centauri', kind: 'star', pos: galactic(4.24, 313.9), radius: 107_000 * KM, color: '#ff8a5c',
+    id: 'proxima', name: 'Proxima Centauri', kind: 'star', pos: galactic(4.24, 313.9), radius: 107_000 * KM, color: '#ff8a5c', temperature: 3042, luminosity: 0.0017,
     formed: ago(4.85 * GA), known: 1915,
     description: 'The nearest star to the Sun, a small red dwarf 4.24 light-years away, with at least one planet, Proxima b, in its habitable zone (2016).',
     discovery: 'Too faint to see with the naked eye; found by Robert Innes in Johannesburg in 1915.',
     sources: [wiki('Proxima Centauri')],
   },
   {
-    id: 'alpha-centauri', name: 'Alpha Centauri', kind: 'star', pos: galactic(4.37, 315.7), radius: 850_000 * KM, color: '#fff0c8',
+    id: 'alpha-centauri', name: 'Alpha Centauri', kind: 'star', pos: galactic(4.37, 315.7), radius: 850_000 * KM, color: '#fff0c8', temperature: 5790, luminosity: 2.1,
     formed: ago(5.3 * GA), seen: ALWAYS, known: 1839,
     description: 'The nearest naked-eye star, in fact two Sun-like stars orbiting each other, 4.37 light-years away. Its light left it more than four years ago.',
     discovery: 'A bright star of the southern sky; Thomas Henderson measured its distance from the Cape in 1832–33 and published in 1839.',
     sources: [wiki('Alpha Centauri')],
   },
   {
-    id: 'barnard', name: "Barnard's Star", kind: 'star', pos: galactic(5.96, 31), radius: 136_000 * KM, color: '#ff7a50',
+    id: 'barnard', name: "Barnard's Star", kind: 'star', pos: galactic(5.96, 31), radius: 136_000 * KM, color: '#ff7a50', temperature: 3134, luminosity: 0.0035,
     formed: ago(10 * GA), known: 1916,
     description: 'An old red dwarf, the second-nearest star system. It moves across our sky faster than any other star.',
     discovery: 'Its fast motion was noticed by E. E. Barnard in 1916.',
     sources: [wiki("Barnard's Star")],
   },
   {
-    id: 'sirius', name: 'Sirius', kind: 'star', pos: galactic(8.6, 227.2), radius: 1_190_000 * KM, color: '#cfe0ff',
+    id: 'sirius', name: 'Sirius', kind: 'star', pos: galactic(8.6, 227.2), radius: 1_190_000 * KM, color: '#cfe0ff', temperature: 9940, luminosity: 25,
     formed: ago(230 * MA), seen: ALWAYS, known: 1844,
     description: 'The brightest star in the night sky: a hot white star twice the Sun\'s mass with a white-dwarf companion, 8.6 light-years away.',
     discovery: 'Its dawn rising marked the Nile flood in ancient Egypt. Bessel deduced its unseen companion from its wobble in 1844; Alvan Clark saw it in 1862.',
     sources: [wiki('Sirius')],
   },
   {
-    id: '61-cygni', name: '61 Cygni', kind: 'star', pos: galactic(11.4, 82.3), radius: 460_000 * KM, color: '#ffb36b',
+    id: '61-cygni', name: '61 Cygni', kind: 'star', pos: galactic(11.4, 82.3), radius: 460_000 * KM, color: '#ffb36b', temperature: 4526, luminosity: 0.24,
     formed: ago(6.1 * GA), seen: ALWAYS, known: 1838,
     description: 'A pair of orange dwarfs 11.4 light-years away, just visible to the naked eye.',
     discovery: 'The first star whose distance was measured: Friedrich Bessel, 1838. For the first time people knew how far away the stars really are.',
     sources: [wiki('61 Cygni'), wiki('Stellar parallax')],
   },
   {
-    id: 'vega', name: 'Vega', kind: 'star', pos: galactic(25, 67.4), radius: 1_650_000 * KM, color: '#d8e6ff',
+    id: 'vega', name: 'Vega', kind: 'star', pos: galactic(25, 67.4), radius: 1_650_000 * KM, color: '#d8e6ff', temperature: 9602, luminosity: 40,
     formed: ago(455 * MA), seen: ALWAYS, known: 1837,
     description: 'A bright blue-white star 25 light-years away, spinning so fast it bulges at its equator. In 12,000 years it will be the pole star.',
     discovery: 'Friedrich Struve first estimated its distance in 1837; in 1850 it was the first star to be photographed.',
     sources: [wiki('Vega')],
   },
   {
-    id: 'trappist-1', name: 'TRAPPIST-1', kind: 'star', pos: galactic(40.7, 69.7), radius: 83_000 * KM, color: '#ff6a4a',
+    id: 'trappist-1', name: 'TRAPPIST-1', kind: 'star', pos: galactic(40.7, 69.7), radius: 83_000 * KM, color: '#ff6a4a', temperature: 2566, luminosity: 0.00055,
     formed: ago(7.6 * GA), known: 2017,
     description: 'A cool red dwarf, barely bigger than Jupiter, with seven Earth-sized planets, three of them in its habitable zone.',
     discovery: 'Its planets were found by the TRAPPIST telescope and the Spitzer space telescope in 2016–2017.',
     sources: [wiki('TRAPPIST-1')],
   },
   {
-    id: '51-pegasi', name: '51 Pegasi', kind: 'star', pos: galactic(50.6, 90.1), radius: 800_000 * KM, color: '#fff0c0',
+    id: '51-pegasi', name: '51 Pegasi', kind: 'star', pos: galactic(50.6, 90.1), radius: 800_000 * KM, color: '#fff0c0', temperature: 5768, luminosity: 1.36,
     formed: ago(5 * GA), seen: ALWAYS, known: 1995,
     description: 'A Sun-like star 50 light-years away, orbited every four days by a hot Jupiter, 51 Pegasi b.',
     discovery: 'Michel Mayor and Didier Queloz found its planet in 1995, the first around a Sun-like star (Nobel Prize 2019). More than 5,000 exoplanets are known now.',
     sources: [wiki('51 Pegasi b'), wiki('Exoplanet')],
   },
   {
-    id: 'betelgeuse', name: 'Betelgeuse', kind: 'star', pos: galactic(550, 199.8), radius: 640 * 696_000 * KM, color: '#ff7a3a',
+    id: 'betelgeuse', name: 'Betelgeuse', kind: 'star', pos: galactic(550, 199.8), radius: 640 * 696_000 * KM, color: '#ff7a3a', temperature: 3600, luminosity: 100000,
     formed: ago(10 * MA), seen: ALWAYS, known: 1920,
     description: 'A red supergiant in Orion about 550 light-years away; put in place of the Sun it would reach past Jupiter. It will explode as a supernova within 100,000 years.',
     discovery: 'The shoulder of Orion in every culture\'s sky; in 1920 it became the first star other than the Sun whose size was measured (Michelson and Pease).',

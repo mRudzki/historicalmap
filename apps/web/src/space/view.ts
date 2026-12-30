@@ -8,6 +8,7 @@ import { formatYear } from '../format';
 import { landRings, loadLand } from '../land';
 import { t } from '../strings';
 import { cosmologyAt } from './cosmology';
+import { drawStar, drawStellarDisc, kelvinToRgb, renderSky, type Sky } from './starlight';
 import {
   AU, EARTH_POS, GALACTIC_CENTRE, LOCAL_GROUP_CENTRE, LY, OBJECTS, byId, formatDistance, levelAt, statusAt,
   type SpaceObject, type Status,
@@ -90,7 +91,7 @@ export class SpaceView {
   private hits: Hit[] = [];
   private globe = { lng: 12, lat: 45 };
   private land: [number, number][][] | null = null;
-  private stars: [number, number, number][];
+  private sky: { key: string; sky: Sky } | null = null;
   private web: { nodes: [number, number][]; links: [number, number][] };
   private panelKey = '';
   private pointers = new Map<number, { x: number; y: number }>();
@@ -101,8 +102,6 @@ export class SpaceView {
     this.canvas.setAttribute('aria-label', t.spaceAria);
     parent.append(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
-    const rnd = random(7);
-    this.stars = Array.from({ length: 450 }, () => [rnd(), rnd(), rnd()] as [number, number, number]);
     this.web = makeWeb(random(42));
     this.canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.canvas.addEventListener('click', (e) => this.onClick(e));
@@ -265,10 +264,18 @@ export class SpaceView {
     ctx.fillRect(0, 0, w, h);
     const early = this.mode === 'year' && this.year < BIG_BANG + 380_000;
     if (this.mode === 'known' || this.year > BIG_BANG + 150e6) {
-      for (const [x, y, b] of this.stars) {
-        ctx.fillStyle = `rgba(255,255,255,${0.15 + b * 0.45})`;
-        ctx.fillRect(x * w, y * h, b > 0.92 ? 1.6 : 1, b > 0.92 ? 1.6 : 1);
+      const key = `${w}x${h}@${dpr}`;
+      if (this.sky?.key !== key) this.sky = { key, sky: renderSky(w, h, dpr) };
+      // Inside the galaxy the sky holds its stars and the band of the Milky Way; from outside
+      // only the faint background is left (the band before the Milky Way formed is left out too).
+      const inside = 1 - ramp(W, 3e19, 4e20);
+      ctx.globalAlpha = 0.45 + 0.55 * inside;
+      ctx.drawImage(this.sky.sky.stars, 0, 0, w, h);
+      if (inside > 0 && (this.mode === 'known' || this.year >= byId.get('milky-way')!.formed)) {
+        ctx.globalAlpha = inside;
+        ctx.drawImage(this.sky.sky.band, 0, 0, w, h);
       }
+      ctx.globalAlpha = 1;
     }
 
     const statusOf = new Map<SpaceObject, Status>();
@@ -457,7 +464,19 @@ export class SpaceView {
           const a = alphaFor(o, vis);
           if (o.id === 'earth' && r > 8) this.drawEarth(x, y, r, a);
           else {
-            if (o.kind === 'star' || o.kind === 'black-hole') {
+            if (o.kind === 'star') {
+              const color = kelvinToRgb(o.temperature ?? 5800);
+              if (r > 3) drawStellarDisc(ctx, x, y, r, color, a);
+              else {
+                const lum = Math.log10(o.luminosity ?? 1);
+                const core = o.id === 'sun' ? 4.5 : Math.min(5, Math.max(2.4, 3 + lum * 0.5));
+                drawStar(ctx, x, y, core, color, a, o.id === 'sun' ? 14 : 9, lum >= -0.2 ? core * 8 : core * 3.5);
+              }
+              this.hits.push({ o, x, y, r: Math.max(10, r) });
+              if (showLabel(o)) label(name(o), x + Math.max(rr, 6) + 4, y + 4, a, o);
+              break;
+            }
+            if (o.kind === 'black-hole') {
               const g = ctx.createRadialGradient(x, y, 0, x, y, rr * 3);
               g.addColorStop(0, hexA(o.color, 0.6 * a));
               g.addColorStop(1, hexA(o.color, 0));
@@ -692,57 +711,88 @@ function hexA(hex: string, alpha: number): string {
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, alpha))})`;
 }
 
-/** A barred spiral seen from above: a glowing bulge, a bar and four arms of dots. */
+/** A barred spiral seen from above: a warm bulge and bar, two major and two minor arms of young
+ * blue stars with pink star-forming knots, and dark dust lanes on their inner edges. */
 function drawMilkyWay(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a: number): void {
+  const prev = ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, `rgba(255,236,190,${0.85 * a})`);
-  g.addColorStop(0.1, `rgba(250,225,180,${0.4 * a})`);
-  g.addColorStop(0.5, `rgba(170,180,220,${0.1 * a})`);
-  g.addColorStop(1, 'rgba(150,160,210,0)');
+  g.addColorStop(0, `rgba(255,232,190,${0.75 * a})`);
+  g.addColorStop(0.08, `rgba(250,215,165,${0.4 * a})`);
+  g.addColorStop(0.3, `rgba(170,170,200,${0.1 * a})`);
+  g.addColorStop(1, 'rgba(120,130,180,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
   const rnd = random(3);
   const pitch = Math.tan(19 * (Math.PI / 180));
-  const size = Math.max(1, r / 300);
   const spiral = (phase: number, rho: number) => phase + Math.log(rho / 0.14) / pitch;
+  const along = (phase: number, rho: number, dr = 0): [number, number] => {
+    const th = spiral(phase, rho);
+    return [x + (rho + dr) * r * Math.cos(th), y + (rho + dr) * r * Math.sin(th)];
+  };
+  const path = (phase: number, dr: number, from = 0.14) => {
+    ctx.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const [px, py] = along(phase, from + (i / 90) * (1 - from), dr);
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+  };
+  ctx.lineCap = 'round';
   for (let arm = 0; arm < 4; arm++) {
     const phase = (arm * Math.PI) / 2 + 0.4;
     const major = arm % 2 === 0; // two major arms (Scutum–Centaurus, Perseus), two minor ones
-    // a soft band along the arm, then its stars
-    ctx.strokeStyle = `rgba(200,210,255,${(major ? 0.13 : 0.08) * a})`;
-    ctx.lineWidth = r * (major ? 0.09 : 0.06);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (let i = 0; i <= 80; i++) {
-      const rho = 0.14 + (i / 80) * 0.86;
-      const th = spiral(phase, rho);
-      const px = x + rho * r * Math.cos(th);
-      const py = y + rho * r * Math.sin(th);
-      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    // a soft glowing band: several strokes, wide and faint to narrow and brighter
+    for (const [wf, al] of [[0.16, 0.025], [0.1, 0.04], [0.05, 0.06]] as const) {
+      ctx.strokeStyle = `rgba(185,200,255,${al * (major ? 1 : 0.65) * a})`;
+      ctx.lineWidth = r * wf * (major ? 1 : 0.7);
+      path(phase, 0);
+      ctx.stroke();
     }
-    ctx.stroke();
-    for (let i = 0; i < 700; i++) {
+    // young stars along the arm
+    const n = major ? 1400 : 900;
+    for (let i = 0; i < n; i++) {
       const rho = 0.14 + Math.sqrt(rnd()) * 0.86;
-      const theta = spiral(phase, rho) + (rnd() - 0.5) * 0.18;
-      const spread = (rnd() - 0.5) * 0.06 * (major ? 1 : 0.7);
-      const px = x + (rho + spread) * r * Math.cos(theta);
-      const py = y + (rho + spread) * r * Math.sin(theta);
-      const blue = rnd() > 0.85;
-      ctx.fillStyle = blue ? `rgba(170,200,255,${0.8 * a})` : `rgba(235,235,255,${(major ? 0.6 : 0.4) * (1.1 - rho) * a})`;
-      ctx.fillRect(px, py, size * 1.5, size * 1.5);
+      const [px, py] = along(phase + (rnd() - 0.5) * 0.14, rho, (rnd() + rnd() - 1) * 0.035);
+      const hot = rnd() > 0.6;
+      ctx.fillStyle = hot ? `rgba(160,190,255,${0.55 * a})` : `rgba(255,240,220,${0.35 * (1.1 - rho) * a})`;
+      const sz = Math.max(0.6, (r / 700) * (0.6 + rnd()));
+      ctx.fillRect(px, py, sz, sz);
+    }
+    // pink knots of glowing hydrogen, where new stars are born
+    for (let i = 0; i < (major ? 26 : 14); i++) {
+      const [px, py] = along(phase + (rnd() - 0.5) * 0.1, 0.25 + rnd() * 0.7, (rnd() - 0.5) * 0.03);
+      const kr = Math.max(1, r * (0.0025 + rnd() * 0.005));
+      const knot = ctx.createRadialGradient(px, py, 0, px, py, kr);
+      knot.addColorStop(0, `rgba(255,120,170,${0.55 * a})`);
+      knot.addColorStop(1, 'rgba(255,120,170,0)');
+      ctx.fillStyle = knot;
+      ctx.fillRect(px - kr, py - kr, 2 * kr, 2 * kr);
     }
   }
-  ctx.lineCap = 'butt';
+  // the bar
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(0.45);
-  ctx.fillStyle = `rgba(255,230,180,${0.25 * a})`;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r * 0.15, r * 0.045, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.scale(1, 0.32);
+  const bar = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.16);
+  bar.addColorStop(0, `rgba(255,225,175,${0.5 * a})`);
+  bar.addColorStop(1, 'rgba(255,225,175,0)');
+  ctx.fillStyle = bar;
+  ctx.fillRect(-r * 0.16, -r * 0.16, r * 0.32, r * 0.32);
   ctx.restore();
+  // dust lanes on the inner edge of each arm
+  ctx.globalCompositeOperation = 'source-over';
+  for (let arm = 0; arm < 4; arm++) {
+    const phase = (arm * Math.PI) / 2 + 0.4;
+    ctx.strokeStyle = `rgba(5,4,10,${(arm % 2 === 0 ? 0.2 : 0.12) * a})`;
+    ctx.lineWidth = Math.max(1, r * 0.01);
+    path(phase - 0.05, -0.018, 0.3);
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  ctx.globalCompositeOperation = prev;
 }
 
 /** Nodes scattered through the observable universe, each linked to its nearest neighbours. */
