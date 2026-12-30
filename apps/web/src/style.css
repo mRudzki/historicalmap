@@ -555,3 +555,9 @@ html.in-space #panel { max-height: calc(100% - 180px); }
 #panel .space-visible li { padding: 0; }
 .space-visible button { font: inherit; font-size: .8rem; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--accent); background: transparent;
   color: var(--ink); cursor: pointer; }
+#space-zoom { position: absolute; z-index: 1; right: calc(var(--fx) + 16px); bottom: calc(var(--fb) + 180px); display: flex; flex-direction: column;
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: var(--frame); }
+#space-zoom button { width: 36px; height: 36px; border: 0; border-bottom: 1px solid #2c3860; background: var(--surface); color: var(--ink);
+  font: 18px/1 system-ui, sans-serif; cursor: pointer; }
+#space-zoom button:last-child { border-bottom: 0; }
+#space-zoom button:hover { background: var(--tint-strong); }
