@@ -70,3 +70,17 @@ describe('kelvinToRgb', () => {
     expect(r2).toBeLessThan(220);
   });
 });
+
+describe('the Voyagers', () => {
+  it('launch in 1977, fly past the planets and leave at their real speed', async () => {
+    const { voyagerAt } = await import('./voyager');
+    expect(voyagerAt('voyager-1', 1976)).toBeUndefined();
+    const sun: [number, number] = [0, 0];
+    const au = (p: [number, number]) => Math.hypot(p[0] - sun[0], p[1] - sun[1]) / AU;
+    expect(au(voyagerAt('voyager-2', 1989)!.pos)).toBeGreaterThan(25); // nearly at Neptune
+    const v1 = au(voyagerAt('voyager-1', 2025)!.pos);
+    expect(v1).toBeGreaterThan(150);
+    expect(v1).toBeLessThan(185); // really about 167 AU at the end of 2025
+    expect(voyagerAt('voyager-2', 2000)!.trail.length).toBe(6); // Earth, four planets, now
+  });
+});

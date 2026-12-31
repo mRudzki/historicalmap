@@ -8,6 +8,7 @@ import { formatYear } from '../format';
 import { landRings, loadLand } from '../land';
 import { t } from '../strings';
 import { cosmologyAt } from './cosmology';
+import { drawProbe, placeProbes, voyagerAt } from './voyager';
 import { drawStar, drawStellarDisc, kelvinToRgb, renderSky, type Sky } from './starlight';
 import {
   AU, EARTH_POS, GALACTIC_CENTRE, LOCAL_GROUP_CENTRE, LY, OBJECTS, byId, formatDistance, levelAt, statusAt,
@@ -18,6 +19,8 @@ export type SpaceMode = 'year' | 'known';
 
 const EARTH_RADIUS = 6_371_000;
 const MAX_LOG_W = Math.log10(1.15e27);
+/** Closest zoom anywhere (2,000 km across): enough to see a moon or a small planet as a ball. */
+const MIN_LOG_W = Math.log10(2e6);
 export const FOG = { vague: 0.42, unknown: 0.78 } as const;
 const FOG_COLOR = '3, 5, 12';
 
@@ -96,6 +99,21 @@ export class SpaceView {
   private panelKey = '';
   private pointers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
+  /** Offset (m) of the view from where the camera would look by itself. */
+  private pan: [number, number] = [0, 0];
+  /** Fling after a drag, in screen px per frame. */
+  private velocity: [number, number] = [0, 0];
+  /** Zooming in keeps this world point under this screen point. */
+  private anchor: { sx: number; sy: number; wx: number; wy: number } | null = null;
+  /** The view glides to this object and stays on it until the user drags. */
+  private follow: SpaceObject | null = null;
+  /** Glide back to the automatic camera (the recentre button). */
+  private homing = false;
+  private drag: { x: number; y: number; moved: boolean } | null = null;
+  private suppressClick = false;
+  private geom = { w: 1000, h: 800, cx: 500 };
+  private earthOnScreen = true;
+  private buttons: HTMLDivElement;
 
   constructor(private parent: HTMLElement, private panel: HTMLElement, private onExit: () => void) {
     this.canvas = el('canvas', { id: 'space', hidden: true });
@@ -105,20 +123,53 @@ export class SpaceView {
     this.web = makeWeb(random(42));
     this.canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.canvas.addEventListener('click', (e) => this.onClick(e));
+    this.canvas.addEventListener('dblclick', (e) => this.onDoubleClick(e));
     this.canvas.addEventListener('mousemove', (e) => {
+      if (this.drag) return;
       this.canvas.style.cursor = this.hitAt(e.offsetX, e.offsetY) ? 'pointer' : 'grab';
     });
-    this.canvas.addEventListener('pointerdown', (e) => this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }));
+    this.canvas.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.canvas.addEventListener('pointermove', (e) => this.onPointerMove(e));
-    const up = (e: PointerEvent) => { this.pointers.delete(e.pointerId); this.pinch = 0; };
+    const up = (e: PointerEvent) => {
+      this.pointers.delete(e.pointerId);
+      this.pinch = 0;
+      if (this.pointers.size === 0 && this.drag) {
+        this.suppressClick = this.drag.moved;
+        this.drag = null;
+        this.canvas.style.cursor = 'grab';
+        this.loop(); // let a fling glide out
+      }
+    };
     this.canvas.addEventListener('pointerup', up);
     this.canvas.addEventListener('pointercancel', up);
     window.addEventListener('resize', () => this.active && this.draw());
     window.addEventListener('keydown', (e) => {
-      if (!this.active || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (!this.active || tag === 'INPUT' || tag === 'SELECT') return;
+      const step = 60;
       if (e.key === '+' || e.key === '=') this.zoomBy(-0.5);
-      if (e.key === '-' || e.key === '_') this.zoomBy(0.5);
+      else if (e.key === '-' || e.key === '_') this.zoomBy(0.5);
+      else if (e.key === 'ArrowLeft') this.panBy(step, 0);
+      else if (e.key === 'ArrowRight') this.panBy(-step, 0);
+      else if (e.key === 'ArrowUp') this.panBy(0, step);
+      else if (e.key === 'ArrowDown') this.panBy(0, -step);
+      else if (e.key === '0' || e.key === 'Home') this.recentre();
+      else return;
+      e.preventDefault();
     });
+    // On-screen zoom buttons, for touch screens and for anyone without a wheel.
+    this.buttons = el('div', { id: 'space-zoom', hidden: true });
+    for (const [label, aria, act] of [
+      ['+', t.zoomIn, () => this.zoomBy(-0.5)],
+      ['−', t.zoomOut, () => this.zoomBy(0.5)],
+      ['⌖', t.recentre, () => this.recentre()],
+    ] as const) {
+      const b = el('button', { type: 'button', textContent: label, title: aria });
+      b.setAttribute('aria-label', aria);
+      b.addEventListener('click', act);
+      this.buttons.append(b);
+    }
+    parent.append(this.buttons);
   }
 
   /** Width (m) the view starts at so that the Earth is as big as the globe was on the map. */
@@ -133,8 +184,14 @@ export class SpaceView {
     this.logW = start;
     this.target = opts.zoomTo ?? start + 0.35;
     this.globe = { lng: opts.lng, lat: opts.lat };
+    this.pan = [0, 0];
+    this.velocity = [0, 0];
+    this.anchor = null;
+    this.follow = null;
+    this.homing = false;
     this.active = true;
     this.canvas.hidden = false;
+    this.buttons.hidden = false;
     document.documentElement.classList.add('in-space');
     if (!this.land) void loadLand('110m').then((land) => { this.land = landRings(land); this.draw(); });
     this.panelKey = '';
@@ -144,7 +201,9 @@ export class SpaceView {
   exit(): void {
     this.active = false;
     this.canvas.hidden = true;
+    this.buttons.hidden = true;
     this.selected = null;
+    this.follow = null;
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     document.documentElement.classList.remove('in-space');
@@ -158,43 +217,137 @@ export class SpaceView {
 
   /** Jump to a width (m), e.g. the Milky Way for a year before the Sun formed. */
   zoomToWidth(width: number): void {
+    this.anchor = null;
     this.target = Math.min(MAX_LOG_W, Math.log10(width));
     this.loop();
   }
 
   get width(): number { return 10 ** this.logW; }
 
-  zoomBy(dLog: number): void {
-    this.target = Math.min(MAX_LOG_W, this.target + dLog);
-    if (this.target < this.minLogW - 0.25) { this.onExit(); return; }
+  /**
+   * Zoom by `dLog` orders of magnitude (negative: in). With a screen point, zooming in keeps what
+   * is under it in place, like a map. Zooming in past the Earth returns to the globe.
+   */
+  zoomBy(dLog: number, at?: { x: number; y: number }): void {
+    const next = Math.min(MAX_LOG_W, this.target + dLog);
+    if (dLog < 0 && next < this.minLogW - 0.25 && this.earthOnScreen && (!this.follow || this.follow.id === 'earth')) {
+      this.onExit();
+      return;
+    }
+    this.target = Math.max(MIN_LOG_W, next);
+    this.velocity = [0, 0];
+    if (at && dLog < 0 && !this.follow) {
+      const [wx, wy] = this.toWorld(at.x, at.y);
+      this.anchor = { sx: at.x, sy: at.y, wx, wy };
+    } else if (dLog > 0) this.anchor = null;
     this.loop();
+  }
+
+  /** Move the view by screen pixels. */
+  panBy(dx: number, dy: number): void {
+    const s = this.geom.w / this.width;
+    this.pan[0] -= dx / s;
+    this.pan[1] += dy / s;
+    this.follow = null;
+    this.homing = false;
+    this.anchor = null;
+    this.draw();
+  }
+
+  /** Back to the automatic camera (the Earth, the Sun, the galaxy... by scale). */
+  recentre(): void {
+    this.follow = null;
+    this.anchor = null;
+    this.velocity = [0, 0];
+    this.homing = true;
+    this.loop();
+  }
+
+  private centre(W: number): [number, number] {
+    const c = cameraCentre(W);
+    return [c[0] + this.pan[0], c[1] + this.pan[1]];
+  }
+
+  private toWorld(sx: number, sy: number): [number, number] {
+    const { w, h, cx } = this.geom;
+    const s = w / this.width;
+    const c = this.centre(this.width);
+    return [c[0] + (sx - cx) / s, c[1] - (sy - h / 2) / s];
   }
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
     const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
-    this.zoomBy(Math.max(-0.6, Math.min(0.6, px * 0.0022)));
+    // A trackpad pinch arrives as a wheel with ctrlKey and small deltas.
+    const k = e.ctrlKey ? 0.012 : 0.0016;
+    this.zoomBy(Math.max(-0.5, Math.min(0.5, px * k)), { x: e.offsetX, y: e.offsetY });
+  }
+
+  private onPointerDown(e: PointerEvent): void {
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 1) {
+      this.drag = { x: e.clientX, y: e.clientY, moved: false };
+      this.velocity = [0, 0];
+    }
   }
 
   private onPointerMove(e: PointerEvent): void {
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.pointers.size !== 2) return;
-    const [a, b] = [...this.pointers.values()];
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (this.pinch) this.zoomBy(-Math.log10(d / this.pinch) * 1.5);
-    this.pinch = d;
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const rect = this.canvas.getBoundingClientRect();
+      const mid = { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top };
+      if (this.pinch) this.zoomBy(-Math.log10(d / this.pinch) * 1.2, mid);
+      this.pinch = d;
+      if (this.drag) this.drag.moved = true;
+      return;
+    }
+    if (!this.drag) return;
+    const dx = e.clientX - this.drag.x;
+    const dy = e.clientY - this.drag.y;
+    if (!this.drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!this.drag.moved) {
+      this.canvas.style.cursor = 'grabbing';
+      this.canvas.setPointerCapture?.(e.pointerId);
+    }
+    this.drag.moved = true;
+    this.drag.x = e.clientX;
+    this.drag.y = e.clientY;
+    this.panBy(dx, dy);
+    this.velocity = [this.velocity[0] * 0.5 + dx * 0.5, this.velocity[1] * 0.5 + dy * 0.5];
   }
 
   private onClick(e: MouseEvent): void {
+    if (this.suppressClick) { this.suppressClick = false; return; }
     const hit = this.hitAt(e.offsetX, e.offsetY);
-    this.select(hit?.o ?? null);
+    if (hit) this.flyTo(hit.o);
+    else this.select(null);
+  }
+
+  private onDoubleClick(e: MouseEvent): void {
+    if (this.hitAt(e.offsetX, e.offsetY)) return; // the click already flew there
+    this.zoomBy(-1, { x: e.offsetX, y: e.offsetY });
   }
 
   select(o: SpaceObject | null): void {
+    if (!o) this.follow = null; // closing the card lets go of the object, the view stays put
     this.selected = o;
     this.panelKey = '';
     this.draw();
+  }
+
+  /** Select an object and glide to it, zoomed so it fills the view nicely. */
+  flyTo(o: SpaceObject): void {
+    this.selected = o;
+    this.panelKey = '';
+    this.follow = o;
+    this.homing = false;
+    this.anchor = null;
+    this.velocity = [0, 0];
+    this.target = Math.max(MIN_LOG_W, Math.min(MAX_LOG_W, Math.log10(flyWidth(o))));
+    this.loop();
   }
 
   private hitAt(x: number, y: number): Hit | undefined {
@@ -213,9 +366,37 @@ export class SpaceView {
       this.raf = 0;
       if (!this.active) return;
       const diff = this.target - this.logW;
-      this.logW += Math.abs(diff) < 1e-3 ? diff : diff * 0.16;
+      this.logW += Math.abs(diff) < 1e-3 ? diff : diff * 0.18;
+      const W = this.width;
+      const { w, h, cx } = this.geom;
+      const s = w / W;
+      const base = cameraCentre(W);
+      let moving = this.logW !== this.target;
+      const glide = (goal: [number, number], k: number) => {
+        const dx = goal[0] - this.pan[0];
+        const dy = goal[1] - this.pan[1];
+        if (Math.hypot(dx, dy) * s < 0.3) { this.pan = goal; return false; }
+        this.pan = [this.pan[0] + dx * k, this.pan[1] + dy * k];
+        return true;
+      };
+      if (this.follow) {
+        moving = glide([this.follow.pos[0] - base[0], this.follow.pos[1] - base[1]], 0.2) || moving;
+      } else if (this.homing) {
+        const still = glide([0, 0], 0.2);
+        if (!still) this.homing = false;
+        moving = still || moving;
+      } else if (this.anchor) {
+        const { sx, sy, wx, wy } = this.anchor;
+        this.pan = [wx - (sx - cx) / s - base[0], wy + (sy - h / 2) / s - base[1]];
+        if (!moving) this.anchor = null;
+      } else if (!this.drag && Math.hypot(...this.velocity) > 0.2) {
+        this.pan[0] -= this.velocity[0] / s;
+        this.pan[1] += this.velocity[1] / s;
+        this.velocity = [this.velocity[0] * 0.9, this.velocity[1] * 0.9];
+        moving = true;
+      }
       this.draw();
-      if (this.logW !== this.target) this.raf = requestAnimationFrame(step);
+      if (moving) this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
   }
@@ -238,9 +419,10 @@ export class SpaceView {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const W = this.width;
     const s = w / W;
-    const c = cameraCentre(W);
+    const c = this.centre(W);
     // The panel covers the left of the screen: centre the view on what is left of it.
     const cx = w / 2 + (!this.panel.hidden && w > 700 ? (this.panel.offsetWidth + 16) / 2 : 0);
+    this.geom = { w, h, cx };
     const toScreen = (p: [number, number]): [number, number] => [cx + (p[0] - c[0]) * s, h / 2 - (p[1] - c[1]) * s];
     const diag = Math.hypot(w, h);
     const onScreen = (x: number, y: number, r: number) => x + r > -40 && x - r < w + 40 && y + r > -40 && y - r < h + 40;
@@ -286,6 +468,7 @@ export class SpaceView {
     const name = (o: SpaceObject) => (statusOf.get(o) === 'vague' ? `${o.name} ?` : o.name);
     const showLabel = (o: SpaceObject) => statusOf.get(o) !== 'unknown';
 
+    placeProbes(this.year);
     for (const o of OBJECTS) {
       const st = this.status(o);
       if (st !== 'not-yet') statusOf.set(o, st);
@@ -462,7 +645,7 @@ export class SpaceView {
           const rr = Math.max(minPx, r);
           if (!onScreen(x, y, rr)) break;
           const a = alphaFor(o, vis);
-          if (o.id === 'earth' && r > 8) this.drawEarth(x, y, r, a);
+          if (o.id === 'earth' && r > 8) { this.drawEarth(x, y, r, a); shadeSphere(ctx, x, y, r, toScreen([0, 0]), a * 0.8); }
           else {
             if (o.kind === 'star') {
               const color = kelvinToRgb(o.temperature ?? 5800);
@@ -474,6 +657,22 @@ export class SpaceView {
               }
               this.hits.push({ o, x, y, r: Math.max(10, r) });
               if (showLabel(o)) label(name(o), x + Math.max(rr, 6) + 4, y + 4, a, o);
+              break;
+            }
+            if (o.kind === 'probe') {
+              const flown = voyagerAt(o.id, this.year);
+              if (flown) {
+                ctx.strokeStyle = `rgba(230,200,110,${0.45 * a})`;
+                ctx.setLineDash([3, 4]);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                flown.trail.forEach((p, i) => { const [px, py] = toScreen(p); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
+              drawProbe(ctx, x, y, toScreen(EARTH_POS), a);
+              this.hits.push({ o, x, y, r: 12 });
+              if (showLabel(o)) label(name(o), x + 10, y + 4, a, o, '230,210,150');
               break;
             }
             if (o.kind === 'black-hole') {
@@ -496,6 +695,7 @@ export class SpaceView {
             ctx.beginPath();
             ctx.arc(x, y, rr, 0, Math.PI * 2);
             ctx.fill();
+            if (rr > 5) shadeSphere(ctx, x, y, rr, toScreen([0, 0]), a);
             if (o.kind === 'black-hole') {
               ctx.strokeStyle = hexA(o.color, a);
               ctx.lineWidth = 1.5;
@@ -526,6 +726,8 @@ export class SpaceView {
       ctx.fillRect(0, 0, w, h);
     }
     this.drawScaleBar(w, h, s);
+    const [ex, ey] = toScreen(EARTH_POS);
+    this.earthOnScreen = Math.abs(ex - cx) < w * 0.3 && Math.abs(ey - h / 2) < h * 0.3;
     this.renderPanel(W, statusOf);
   }
 
@@ -560,7 +762,8 @@ export class SpaceView {
     let unit = units[0];
     for (const u of units) if (target / u >= 1) unit = u;
     const n = target / unit;
-    const nice = n >= 500 ? 500 : n >= 200 ? 200 : n >= 100 ? 100 : n >= 50 ? 50 : n >= 20 ? 20 : n >= 10 ? 10 : n >= 5 ? 5 : n >= 2 ? 2 : 1;
+    const p10 = 10 ** Math.floor(Math.log10(n));
+    const nice = (n / p10 >= 5 ? 5 : n / p10 >= 2 ? 2 : 1) * p10;
     const len = nice * unit;
     const px = len * s;
     const x0 = w - px - 24;
@@ -619,7 +822,8 @@ export class SpaceView {
   }
 
   private renderPanel(W: number, statusOf: Map<SpaceObject, Status>): void {
-    const level = levelAt(W);
+    // Close up to anything but the Earth and the Moon, the scale is still the Solar System's.
+    const level = W < 3e9 && !this.earthOnScreen ? levelAt(1e12) : levelAt(W);
     const visible = this.hits.filter((hh) => statusOf.get(hh.o) !== 'unknown').map((hh) => hh.o);
     const unique = [...new Set(visible)];
     const key = [level.title, this.year, this.mode, this.selected?.id, unique.map((o) => o.id).join()].join('|');
@@ -653,7 +857,7 @@ export class SpaceView {
       const list = el('ul', { className: 'space-visible' });
       for (const v of unique) {
         const b = el('button', { type: 'button', textContent: statusOf.get(v) === 'vague' ? `${v.name} ?` : v.name });
-        b.addEventListener('click', () => this.select(v));
+        b.addEventListener('click', () => this.flyTo(v));
         list.append(el('li', {}, b));
       }
       parts.push(el('h3', { textContent: t.spaceOnScreen }), list);
@@ -694,6 +898,38 @@ export class SpaceView {
     this.panel.replaceChildren(...parts);
     this.panel.hidden = false;
   }
+}
+
+/** How wide the view gets when flying to an object. */
+function flyWidth(o: SpaceObject): number {
+  switch (o.kind) {
+    case 'planet': case 'moon': case 'dwarf': case 'star': return Math.max(2e7, o.radius * 14);
+    case 'probe': return 3e12;
+    case 'black-hole': return 3e18;
+    case 'belt': return o.radius * 2.6;
+    case 'nebula': return o.radius * 8;
+    default: return o.radius * 3;
+  }
+}
+
+/** Day and night on a ball lit by the Sun at screen point `sun`. */
+function shadeSphere(
+  ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sun: [number, number], a: number,
+): void {
+  const d = Math.hypot(sun[0] - x, sun[1] - y) || 1;
+  const ux = (sun[0] - x) / d, uy = (sun[1] - y) / d;
+  const g = ctx.createRadialGradient(x + ux * r * 0.45, y + uy * r * 0.45, r * 0.1, x - ux * r * 0.3, y - uy * r * 0.3, r * 1.25);
+  g.addColorStop(0, 'rgba(255,255,255,0.18)');
+  g.addColorStop(0.45, 'rgba(0,0,0,0)');
+  g.addColorStop(0.75, `rgba(0,0,8,${0.6 * a})`);
+  g.addColorStop(1, `rgba(0,0,8,${0.9 * a})`);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  ctx.restore();
 }
 
 function legend(): HTMLUListElement {

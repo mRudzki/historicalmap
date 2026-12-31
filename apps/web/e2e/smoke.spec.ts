@@ -372,6 +372,29 @@ test('space: zooming out leads from the globe to the planets, each with a descri
   await page.locator('.space-close').click();
   await expect(page.locator('#space-object')).toHaveCount(0);
 
+  // dragging moves the view; the recentre button glides back
+  const centre = () => page.evaluate(() => (window as any).__space.pan[0]);
+  const box = (await page.locator('#space').boundingBox())!;
+  await page.mouse.move(box.width * 0.7, box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.width * 0.5, box.height * 0.5, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(centre).not.toBe(0);
+  await page.getByRole('button', { name: 'Recentre' }).click();
+  await expect.poll(centre).toBe(0);
+
+  // Easter egg: the Voyagers fly out from 1977
+  await page.locator('#year-input').fill('1980');
+  await page.locator('#year-input').press('Enter');
+  // clicking Jupiter flew close to it: zoom back out to Saturn, where Voyager 1 is in 1980
+  await page.evaluate(() => (window as any).__space.zoomToWidth(8e12));
+  await expect(page.locator('.space-visible button', { hasText: 'Voyager 1' })).toBeVisible();
+  await page.locator('.space-visible button', { hasText: 'Voyager 1' }).click();
+  await expect(page.locator('#space-object')).toContainText('Golden Record');
+  await page.locator('.space-close').click();
+  await setYear(page, thisYear); // back to today: Known world then starts in 1500
+  await page.getByRole('button', { name: 'Recentre' }).click();
+
   // Known world in space: in 1500 the planets beyond Saturn and the galaxies were not known
   await page.locator('#mode-known').click();
   await expect(page.locator('#panel')).toContainText('What people knew about the universe in 1500');
@@ -380,6 +403,7 @@ test('space: zooming out leads from the globe to the planets, each with a descri
   await page.locator('#year-input').fill('1800');
   await page.locator('#year-input').press('Enter');
   await page.locator('#year-input').blur();
+  await page.evaluate(() => (window as any).__space.zoomToWidth(2e12));
   await page.keyboard.press('-'); // zoom out to the outer planets
   await page.keyboard.press('-');
   await expect(page.locator('.space-visible button', { hasText: 'Uranus' })).toBeVisible();

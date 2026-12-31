@@ -170,9 +170,16 @@ export const OBJECTS: SpaceObject[] = [
   {
     id: 'voyager-1', name: 'Voyager 1', kind: 'probe', pos: solar(165, 15), radius: 2, color: '#ffffff',
     formed: 1977, known: 1977,
-    description: 'The farthest object ever made by people, launched in 1977. It passed Jupiter and Saturn and in 2012 crossed the heliopause into interstellar space; it still radios home.',
-    discovery: 'Built and launched by NASA. Its signal, at the speed of light, takes about a day to reach the Earth.',
-    sources: [wiki('Voyager 1')],
+    description: 'The farthest object ever made by people, launched on 5 September 1977. It flew past Jupiter (1979) and Saturn\'s moon Titan (1980); in 1990 it turned round and photographed the Earth as a "pale blue dot", and in 2012 it crossed the heliopause into interstellar space. It carries the Golden Record, a gold-plated disc of greetings in 55 languages, music and sounds of the Earth, for anyone who might find it.',
+    discovery: 'Built and launched by NASA. It still radios home; its signal, at the speed of light, takes almost a day to reach the Earth. Watch it fly: move the slider from 1977.',
+    sources: [wiki('Voyager 1'), wiki('Voyager Golden Record'), wiki('Pale Blue Dot')],
+  },
+  {
+    id: 'voyager-2', name: 'Voyager 2', kind: 'probe', pos: solar(140, 300), radius: 2, color: '#ffffff',
+    formed: 1977, known: 1977,
+    description: 'Launched on 20 August 1977, two weeks before its twin. It is the only spacecraft ever to visit Uranus (1986) and Neptune (1989), on a "grand tour" made possible by a line-up of the outer planets that comes once every 175 years. It left the heliosphere in 2018 and also carries a Golden Record.',
+    discovery: 'Built and launched by NASA; still in contact through the Deep Space Network antenna in Canberra.',
+    sources: [wiki('Voyager 2'), wiki('Grand Tour program')],
   },
   {
     id: 'oort-cloud', name: 'Oort cloud', kind: 'belt', pos: [0, 0], inner: 2_000 * AU, radius: 100_000 * AU, color: '#6c7a96',
